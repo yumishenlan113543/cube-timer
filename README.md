@@ -1,0 +1,52 @@
+# Cube Timer
+
+A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript. The built `index.html` is fully self-contained: no build step or network is needed to run it, and it works when opened directly, served over HTTP, or loaded in a preview pane that only reads `index.html`.
+
+## Run
+
+Open `index.html` directly in a modern browser, or serve the folder:
+
+```sh
+python3 -m http.server 8000
+# then visit http://localhost:8000
+```
+
+## Controls
+
+| State | Display | What happens |
+| --- | --- | --- |
+| Normal (`idle`) | Black | Shows `0.000`, a stopped result, or the running time. |
+| Ready (`ready`) | Red | Press and hold **Space** to prepare a fresh attempt. |
+| Armed (`armed`) | Green | After holding for 1 second the readout turns green. |
+| Running (`running`) | Black | Release **Space** while green to start timing. |
+
+- Releasing **Space** while the readout is still red cancels the attempt.
+- Pressing any key (including **Space**) while running stops the clock and leaves the final result in black.
+- The readout always shows total seconds with exactly three decimal places (`0.000`). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.
+- Losing window focus during a hold cancels it, since the matching key release may never arrive.
+
+## Project structure
+
+```
+index.html              Generated, self-contained entry point (open this)
+src/index.html          Editable HTML shell with injection markers
+src/styles.css          Design tokens, layout, and state colors
+src/js/time-format.js   Millisecond truncation and "seconds.mmm" formatting
+src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
+src/js/app.js           DOM binding, rAF readout loop, keyboard/focus listeners
+scripts/build.mjs       Inlines src/styles.css and the three scripts into index.html
+tests/                  Node test suites for formatting, engine, and build output
+```
+
+All CSS and JavaScript are inlined into `index.html` by `scripts/build.mjs`. The classic scripts share a small `CubeTimer` namespace and run in order, so no bundler or module loader is required. Keeping logic in `src/js/` preserves clear module boundaries and lets the engine be tested without a DOM.
+
+## Develop and test
+
+Requires Node.js 18 or newer, only for building and running tests:
+
+```sh
+npm run build   # regenerate index.html after editing anything in src/
+npm test        # or: node --test
+```
+
+The test suite also checks that `index.html` matches the current `src/` sources and has no external asset dependencies.

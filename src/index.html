@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--
+  GENERATED FILE - do not edit index.html directly.
+  Edit src/index.html, src/styles.css, or src/js/*.js, then run `npm run build`.
+  Everything is inlined so the page also works where sibling assets cannot load.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A focused, keyboard-driven timer for speedcubing.">
+  <title>Cube Timer</title>
+  <!-- Inline data-URI favicon keeps the built page a single, self-contained file. -->
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23f4f1ea'/%3E%3Cg%20fill='none'%20stroke='%23111'%20stroke-linejoin='round'%20stroke-width='4'%3E%3Crect%20x='13'%20y='13'%20width='38'%20height='38'%20rx='8'/%3E%3Cpath%20d='M25.7%2013v38M38.3%2013v38M13%2025.7h38M13%2038.3h38'/%3E%3C/g%3E%3C/svg%3E"
+  >
+
+  <!-- build.mjs replaces this marker with the contents of src/styles.css. -->
+<!-- inject:styles -->
+</head>
+<body>
+  <main class="timer" id="timer" data-state="idle">
+    <header class="timer__header">
+      <div class="brand">
+        <!--
+          A single cube face works as a compact logo without any image assets.
+          Presentation attributes keep it a small outline icon even if CSS fails.
+        -->
+        <svg
+          class="brand__mark"
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect x="1.25" y="1.25" width="21.5" height="21.5" rx="5"></rect>
+          <path d="M8.42 1.25v21.5M15.58 1.25v21.5M1.25 8.42h21.5M1.25 15.58h21.5"></path>
+        </svg>
+        <span class="brand__name">Cube Timer</span>
+      </div>
+      <p class="timer__meta">1 ms precision</p>
+    </header>
+
+    <section class="timer__stage" aria-labelledby="timer-label">
+      <p class="timer__label" id="timer-label">
+        Elapsed time <span class="timer__label-separator" aria-hidden="true">/</span> seconds
+      </p>
+
+      <!--
+        role="timer" keeps the rapidly changing value from being announced on
+        every animation frame, while the instruction below is a live region.
+      -->
+      <output
+        class="timer__display"
+        id="timer-display"
+        role="timer"
+        aria-label="Elapsed time in seconds"
+      >0.000</output>
+
+      <p class="timer__hint" aria-live="polite">
+        <kbd class="keycap" id="timer-key">Space</kbd>
+        <span class="timer__instruction" id="timer-instruction">
+          Hold until green, then release to start.
+        </span>
+      </p>
+    </section>
+
+    <footer class="timer__footer" aria-label="Timer controls">
+      <span class="timer__step">Hold <kbd>Space</kbd></span>
+      <span class="timer__step-rule" aria-hidden="true"></span>
+      <span class="timer__step">Wait for green</span>
+      <span class="timer__step-rule" aria-hidden="true"></span>
+      <span class="timer__step">Release to start</span>
+      <span class="timer__step-rule" aria-hidden="true"></span>
+      <span class="timer__step">Any key stops</span>
+    </footer>
+  </main>
+
+  <!-- build.mjs replaces this marker with the inline scripts below, in order. -->
+<!-- inject:scripts -->
+</body>
+</html>

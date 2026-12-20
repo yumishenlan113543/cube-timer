@@ -1,0 +1,10 @@
+{
+  "name": "cube-timer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A focused, keyboard-driven cube timer built with static HTML, CSS, and JavaScript.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  }
+}
