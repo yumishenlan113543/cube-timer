@@ -440,6 +440,21 @@ body::before {
   font-size: 0.72rem;
   font-weight: 650;
   text-align: right;
+  white-space: nowrap;
+}
+
+.stat__delta {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.stat__delta--better {
+  color: var(--color-armed);
+}
+
+.stat__delta--worse {
+  color: var(--color-ready);
 }
 
 .scores__results {

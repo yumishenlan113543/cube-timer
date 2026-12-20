@@ -34,7 +34,7 @@ Recommended first, from easiest to most hands-on:
 
 ### Scores and stats
 
-The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a **Scores** button in the header opens the same scores and stats in a dialog.
+The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). When the latest result changes a stat, the seconds difference is shown next to it (for example `35.000 (-5)`), in green when the time improves and red when it worsens. The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a **Scores** button in the header opens the same scores and stats in a dialog.
 
 ### On a phone
 

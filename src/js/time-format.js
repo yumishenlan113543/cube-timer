@@ -53,8 +53,31 @@
     return `${totalSeconds}.${milliseconds}`;
   }
 
+  /**
+   * Formats a signed difference in milliseconds as seconds, trimming trailing
+   * zeros so a whole-second change reads as "-5" instead of "-5.000".
+   *
+   * @param {number} deltaMs Difference in milliseconds (new minus old).
+   * @returns {string} For example "-5", "+1.5", "-0.125", or "0".
+   */
+  function formatDelta(deltaMs) {
+    if (!Number.isFinite(deltaMs)) {
+      return '0';
+    }
+
+    const wholeAbsMs = toWholeMilliseconds(Math.abs(deltaMs));
+    if (wholeAbsMs === 0) {
+      return '0';
+    }
+
+    const sign = deltaMs < 0 ? '-' : '+';
+    const trimmed = formatElapsed(wholeAbsMs).replace(/\.?0+$/, '');
+    return `${sign}${trimmed}`;
+  }
+
   return Object.freeze({
     toWholeMilliseconds,
     formatElapsed,
+    formatDelta,
   });
 });

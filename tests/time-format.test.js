@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { formatElapsed, toWholeMilliseconds } = require('../src/js/time-format.js');
+const { formatElapsed, formatDelta, toWholeMilliseconds } = require('../src/js/time-format.js');
 
 test('formats elapsed milliseconds as total seconds with three decimals', () => {
   const cases = [
@@ -40,5 +40,23 @@ test('clamps invalid or negative durations to zero', () => {
   for (const invalid of [Number.NaN, -1, -0.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
     assert.equal(toWholeMilliseconds(invalid), 0);
     assert.equal(formatElapsed(invalid), '0.000');
+  }
+});
+
+test('formats signed stat differences in seconds without trailing zeros', () => {
+  const cases = [
+    [0, '0'],
+    [-5000, '-5'],
+    [5000, '+5'],
+    [-1500, '-1.5'],
+    [125, '+0.125'],
+    [-999, '-0.999'],
+    [60000, '+60'],
+    [0.5, '0'],
+    [Number.NaN, '0'],
+  ];
+
+  for (const [input, expected] of cases) {
+    assert.equal(formatDelta(input), expected, `${input} ms`);
   }
 });

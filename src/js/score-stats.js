@@ -110,11 +110,35 @@
     };
   }
 
+  /**
+   * Compares two stats snapshots and returns each stat's signed change in
+   * milliseconds (new minus old). Unchanged or newly unavailable stats are
+   * null, as are stats that only just became available.
+   *
+   * @param {ReturnType<typeof computeStats>|null} previousStats
+   * @param {ReturnType<typeof computeStats>|null} nextStats
+   * @returns {{ slowest: number|null, fastest: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
+   */
+  function computeStatChanges(previousStats, nextStats) {
+    const changes = {};
+
+    for (const key of ['slowest', 'fastest', 'mo3', 'ao5', 'ao12']) {
+      const previous = previousStats ? previousStats[key] : null;
+      const next = nextStats ? nextStats[key] : null;
+      const comparable = previous !== null && previous !== undefined && next !== null && next !== undefined;
+
+      changes[key] = comparable && next !== previous ? next - previous : null;
+    }
+
+    return changes;
+  }
+
   return Object.freeze({
     slowestTime,
     fastestTime,
     meanOf3,
     trimmedAverageOfN,
     computeStats,
+    computeStatChanges,
   });
 });

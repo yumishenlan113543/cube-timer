@@ -132,8 +132,29 @@
     }
   }
 
+  /** Paints one stat value and, when the latest result changed it, its delta. */
+  function renderStat(element, value, deltaMs) {
+    const valueNode = document.createElement('span');
+    valueNode.className = 'stat__value';
+    valueNode.textContent = value === null ? EMPTY_STAT : window.CubeTimer.formatElapsed(value);
+
+    const nodes = [valueNode];
+
+    if (deltaMs !== null) {
+      const deltaText = window.CubeTimer.formatDelta(deltaMs);
+      if (deltaText !== '0') {
+        const deltaNode = document.createElement('span');
+        deltaNode.className = `stat__delta stat__delta--${deltaMs < 0 ? 'better' : 'worse'}`;
+        deltaNode.textContent = `(${deltaText})`;
+        nodes.push(' ', deltaNode);
+      }
+    }
+
+    element.replaceChildren(...nodes);
+  }
+
   /** Rebuilds the recent-results list and the stats table from `results`. */
-  function renderScores() {
+  function renderScores(previousStats = null) {
     const recent = results.slice(-RECENT_RESULT_LIMIT).reverse();
 
     if (recent.length === 0) {
@@ -164,16 +185,19 @@
     resultsCount.textContent = `${Math.min(results.length, RECENT_RESULT_LIMIT)} / ${RECENT_RESULT_LIMIT}`;
 
     const stats = window.CubeTimer.computeStats(results);
+    const changes = previousStats
+      ? window.CubeTimer.computeStatChanges(previousStats, stats)
+      : null;
+
     for (const key of Object.keys(statElements)) {
-      const value = stats[key];
-      statElements[key].textContent =
-        value === null ? EMPTY_STAT : window.CubeTimer.formatElapsed(value);
+      renderStat(statElements[key], stats[key], changes ? changes[key] : null);
     }
   }
 
   function recordResult(elapsedMs) {
+    const previousStats = window.CubeTimer.computeStats(results);
     results.push(window.CubeTimer.toWholeMilliseconds(elapsedMs));
-    renderScores();
+    renderScores(previousStats);
   }
 
   /** Mirrors the engine phase into CSS (`data-state` / `data-scores`) and the hint text. */

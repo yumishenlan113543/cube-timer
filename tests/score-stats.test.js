@@ -9,6 +9,7 @@ const {
   meanOf3,
   trimmedAverageOfN,
   computeStats,
+  computeStatChanges,
 } = require('../src/js/score-stats.js');
 
 test('empty and short result sets leave unavailable stats as null', () => {
@@ -62,5 +63,37 @@ test('ao12 drops the best and worst of the most recent twelve results', () => {
     mo3: 5000,
     ao5: 5000,
     ao12: 5000,
+  });
+});
+
+test('computeStatChanges reports signed deltas for changed stats only', () => {
+  const before = computeStats([40000, 50000, 60000]);
+  const after = computeStats([40000, 50000, 60000, 35000]);
+
+  // Fastest drops 40 -> 35 seconds, slowest stays 60, averages improve.
+  assert.deepEqual(computeStatChanges(before, after), {
+    slowest: null,
+    fastest: -5000,
+    mo3: (50000 + 60000 + 35000) / 3 - 50000,
+    ao5: null,
+    ao12: null,
+  });
+
+  // A slower result worsens slowest and leaves fastest untouched.
+  const worse = computeStats([40000, 50000, 60000, 35000, 65000]);
+  assert.equal(computeStatChanges(after, worse).slowest, 5000);
+  assert.equal(computeStatChanges(after, worse).fastest, null);
+});
+
+test('computeStatChanges ignores stats that only just became available', () => {
+  const before = computeStats([1500, 1200]);
+  const after = computeStats([1500, 1200, 1300]);
+
+  assert.deepEqual(computeStatChanges(before, after), {
+    slowest: null,
+    fastest: null,
+    mo3: null,
+    ao5: null,
+    ao12: null,
   });
 });
