@@ -27,7 +27,8 @@
      3. Header
      4. Timer stage (label, readout, hint)
      5. Footer legend
-     6. Responsive refinements
+     6. About dialog
+     7. Responsive refinements
    ========================================================================== */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -144,14 +145,39 @@ body::before {
   text-transform: uppercase;
 }
 
-.timer__meta {
-  margin: 0;
-  color: var(--muted);
+.timer__actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.6rem, 1.5vw, 1rem);
+}
+
+.about-button {
+  padding: 0.55rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
   text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.about-button:hover {
+  border-color: rgba(17, 17, 17, 0.35);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.about-button:focus-visible,
+.about__close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 /* 4. Timer stage --------------------------------------------------------- */
@@ -325,7 +351,234 @@ body::before {
   background: var(--line-strong);
 }
 
-/* 6. Responsive refinements ---------------------------------------------- */
+/* 6. About dialog -------------------------------------------------------- */
+
+.about {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: min(84vh, 52rem);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.25rem;
+  background: var(--paper-bright);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 32px 80px -32px rgba(17, 17, 17, 0.5);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.about.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.about::backdrop {
+  background: rgba(17, 17, 17, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color 180ms ease,
+    -webkit-backdrop-filter 180ms ease,
+    backdrop-filter 180ms ease;
+}
+
+.about.is-open::backdrop {
+  background: rgba(17, 17, 17, 0.32);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.about[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.about__panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.about__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.about__title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.about__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.about__close:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.about__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #2a2824;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.about__content > :first-child {
+  margin-top: 0;
+}
+
+.about__content h1,
+.about__content h2,
+.about__content h3 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.about__content h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.about__content h2 {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.about__content h3 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+
+.about__content p,
+.about__content ul,
+.about__content ol,
+.about__content table,
+.about__content pre {
+  margin: 0.85rem 0;
+}
+
+.about__content ul,
+.about__content ol {
+  padding-left: 1.25rem;
+}
+
+.about__content a {
+  color: #0b693c;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.about__content a:hover {
+  color: var(--ink);
+}
+
+.about__content li > pre {
+  margin: 0.5rem 0;
+}
+
+.about__content li + li {
+  margin-top: 0.35rem;
+}
+
+.about__content code {
+  padding: 0.12em 0.38em;
+  border-radius: 0.32rem;
+  background: rgba(17, 17, 17, 0.07);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.86em;
+}
+
+.about__content pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: #171614;
+  color: #f4f1ea;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.about__content pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.about__content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.about__content th,
+.about__content td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about__content th {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* 7. Responsive refinements ---------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .about,
+  .about::backdrop {
+    transition: none;
+  }
+}
 
 @media (max-width: 720px) {
   .timer__step-rule {
@@ -338,10 +591,6 @@ body::before {
 }
 
 @media (max-width: 420px) {
-  .timer__meta {
-    display: none;
-  }
-
   .timer__label {
     letter-spacing: 0.16em;
   }
@@ -408,7 +657,17 @@ body::before {
         </svg>
         <span class="brand__name">Cube Timer</span>
       </div>
-      <p class="timer__meta">1 ms precision</p>
+      <div class="timer__actions">
+        <button
+          class="about-button"
+          id="about-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="about-dialog"
+        >
+          About
+        </button>
+      </div>
     </header>
 
     <section class="timer__stage" aria-labelledby="timer-label">
@@ -444,6 +703,45 @@ body::before {
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step">Any key stops</span>
     </footer>
+
+    <dialog class="about" id="about-dialog" aria-labelledby="about-title">
+      <div class="about__panel">
+        <header class="about__header">
+          <h2 class="about__title" id="about-title">About</h2>
+          <button class="about__close" id="about-close" type="button" aria-label="Close about dialog">
+            &times;
+          </button>
+        </header>
+        <div class="about__content" id="about-content">
+          <!-- build.mjs replaces this marker with README.md rendered as HTML. -->
+          <h1>Cube Timer</h1>
+<p>A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript. The built <code>index.html</code> is fully self-contained: no build step or network is needed to run it, and it works when opened directly, served over HTTP, or loaded in a preview pane that only reads <code>index.html</code>.</p>
+<h2>Run</h2>
+<p>Recommended first, from easiest to most hands-on:</p>
+<ol><li><strong>Use the hosted GitHub Pages site (recommended):</strong> open <a href="https://yumishenlan113543.github.io/cube-timer/" target="_blank" rel="noopener noreferrer">https://yumishenlan113543.github.io/cube-timer/</a> in any modern browser. Nothing to install.</li><li><strong>Open <code>index.html</code> directly (offline):</strong> download or clone the repo and open <code>index.html</code> in a modern browser. The page is fully self-contained.</li><li><strong>Serve locally (for development):</strong> serve the folder over HTTP to preview local changes:
+<pre><code class="language-sh">python3 -m http.server 8000
+# then visit http://localhost:8000</code></pre></li></ol>
+<h2>Controls</h2>
+<table><thead><tr><th>State</th><th>Display</th><th>What happens</th></tr></thead><tbody><tr><td>Normal (<code>idle</code>)</td><td>Black</td><td>Shows <code>0.000</code>, a stopped result, or the running time.</td></tr><tr><td>Ready (<code>ready</code>)</td><td>Red</td><td>Press and hold <strong>Space</strong> to prepare a fresh attempt.</td></tr><tr><td>Armed (<code>armed</code>)</td><td>Green</td><td>After holding for 1 second the readout turns green.</td></tr><tr><td>Running (<code>running</code>)</td><td>Black</td><td>Release <strong>Space</strong> while green to start timing.</td></tr></tbody></table>
+<ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li></ul>
+<h2>Project structure</h2>
+<pre><code>index.html              Generated, self-contained entry point (open this)
+src/index.html          Editable HTML shell with injection markers
+src/styles.css          Design tokens, layout, and state colors
+src/js/time-format.js   Millisecond truncation and &quot;seconds.mmm&quot; formatting
+src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
+src/js/app.js           DOM binding, rAF readout loop, keyboard/focus listeners
+scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
+tests/                  Node test suites for formatting, engine, and build output</code></pre>
+<p>All CSS and JavaScript are inlined into <code>index.html</code> by <code>scripts/build.mjs</code>. The classic scripts share a small <code>CubeTimer</code> namespace and run in order, so no bundler or module loader is required. Keeping logic in <code>src/js/</code> preserves clear module boundaries and lets the engine be tested without a DOM.</p>
+<h2>Develop and test</h2>
+<p>Requires Node.js 18 or newer, only for building and running tests:</p>
+<pre><code class="language-sh">npm run build   # regenerate index.html after editing anything in src/
+npm test        # or: node --test</code></pre>
+<p>The test suite also checks that <code>index.html</code> matches the current <code>src/</code> sources and has no external asset dependencies.</p>
+        </div>
+      </div>
+    </dialog>
   </main>
 
   <!-- build.mjs replaces this marker with the inline scripts below, in order. -->
@@ -786,9 +1084,13 @@ body::before {
   const display = document.getElementById('timer-display');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
+  const aboutButton = document.getElementById('about-button');
+  const aboutDialog = document.getElementById('about-dialog');
+  const aboutClose = document.getElementById('about-close');
 
   let frameRequestId = null;
   let displayCharCount = 0;
+  let aboutCloseTimerId = null;
 
   const engine = new TimerEngine({
     onStateChange: handleStateChange,
@@ -857,6 +1159,11 @@ body::before {
   }
 
   function handleKeyDown(event) {
+    // While the About dialog is open, leave keyboard handling to the dialog.
+    if (aboutDialog.open) {
+      return;
+    }
+
     // Stop Space from scrolling the page or activating a focused element.
     // The engine itself decides whether the key changes the timer state.
     if (isSpacebarEvent(event)) {
@@ -867,12 +1174,69 @@ body::before {
   }
 
   function handleKeyUp(event) {
+    if (aboutDialog.open) {
+      return;
+    }
+
     // Space's keyup can also activate buttons in some browsers; suppress it.
     if (isSpacebarEvent(event)) {
       event.preventDefault();
     }
 
     engine.handleKeyUp(event);
+  }
+
+  function openAboutDialog() {
+    engine.cancelPending();
+
+    if (aboutCloseTimerId !== null) {
+      window.clearTimeout(aboutCloseTimerId);
+      aboutCloseTimerId = null;
+    }
+
+    if (!aboutDialog.open) {
+      aboutDialog.showModal();
+      // Force the initial hidden style to apply before transitioning in.
+      void aboutDialog.offsetWidth;
+    }
+
+    aboutDialog.classList.add('is-open');
+  }
+
+  function closeAboutDialog() {
+    if (!aboutDialog.open || !aboutDialog.classList.contains('is-open') || aboutCloseTimerId !== null) {
+      return;
+    }
+
+    aboutDialog.classList.remove('is-open');
+    aboutCloseTimerId = window.setTimeout(() => {
+      aboutCloseTimerId = null;
+      if (!aboutDialog.classList.contains('is-open')) {
+        aboutDialog.close();
+      }
+    }, 185);
+  }
+
+  function handleAboutCancel(event) {
+    // Intercept Escape so the dialog can animate out before closing.
+    event.preventDefault();
+    closeAboutDialog();
+  }
+
+  function handleAboutBackdropClick(event) {
+    // Clicks on the backdrop target the dialog element itself.
+    if (event.target === aboutDialog) {
+      closeAboutDialog();
+    }
+  }
+
+  function handleAboutDialogClose() {
+    aboutDialog.classList.remove('is-open');
+    if (aboutCloseTimerId !== null) {
+      window.clearTimeout(aboutCloseTimerId);
+      aboutCloseTimerId = null;
+    }
+    aboutButton.focus();
   }
 
   /** A key released outside the window never fires keyup here, so cancel holds. */
@@ -895,6 +1259,12 @@ body::before {
   window.addEventListener('blur', cancelPendingHold);
   window.addEventListener('pagehide', () => engine.dispose());
   document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  aboutButton.addEventListener('click', openAboutDialog);
+  aboutClose.addEventListener('click', closeAboutDialog);
+  aboutDialog.addEventListener('cancel', handleAboutCancel);
+  aboutDialog.addEventListener('click', handleAboutBackdropClick);
+  aboutDialog.addEventListener('close', handleAboutDialogClose);
 })();
 </script>
 </body>

@@ -45,7 +45,17 @@
         </svg>
         <span class="brand__name">Cube Timer</span>
       </div>
-      <p class="timer__meta">1 ms precision</p>
+      <div class="timer__actions">
+        <button
+          class="about-button"
+          id="about-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="about-dialog"
+        >
+          About
+        </button>
+      </div>
     </header>
 
     <section class="timer__stage" aria-labelledby="timer-label">
@@ -81,6 +91,21 @@
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step">Any key stops</span>
     </footer>
+
+    <dialog class="about" id="about-dialog" aria-labelledby="about-title">
+      <div class="about__panel">
+        <header class="about__header">
+          <h2 class="about__title" id="about-title">About</h2>
+          <button class="about__close" id="about-close" type="button" aria-label="Close about dialog">
+            &times;
+          </button>
+        </header>
+        <div class="about__content" id="about-content">
+          <!-- build.mjs replaces this marker with README.md rendered as HTML. -->
+          <!-- inject:readme -->
+        </div>
+      </div>
+    </dialog>
   </main>
 
   <!-- build.mjs replaces this marker with the inline scripts below, in order. -->

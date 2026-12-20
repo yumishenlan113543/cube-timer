@@ -7,7 +7,8 @@
      3. Header
      4. Timer stage (label, readout, hint)
      5. Footer legend
-     6. Responsive refinements
+     6. About dialog
+     7. Responsive refinements
    ========================================================================== */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -124,14 +125,39 @@ body::before {
   text-transform: uppercase;
 }
 
-.timer__meta {
-  margin: 0;
-  color: var(--muted);
+.timer__actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.6rem, 1.5vw, 1rem);
+}
+
+.about-button {
+  padding: 0.55rem 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 650;
-  letter-spacing: 0.15em;
-  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
   text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.about-button:hover {
+  border-color: rgba(17, 17, 17, 0.35);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.about-button:focus-visible,
+.about__close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 /* 4. Timer stage --------------------------------------------------------- */
@@ -305,7 +331,234 @@ body::before {
   background: var(--line-strong);
 }
 
-/* 6. Responsive refinements ---------------------------------------------- */
+/* 6. About dialog -------------------------------------------------------- */
+
+.about {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: min(84vh, 52rem);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.25rem;
+  background: var(--paper-bright);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 32px 80px -32px rgba(17, 17, 17, 0.5);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.about.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.about::backdrop {
+  background: rgba(17, 17, 17, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color 180ms ease,
+    -webkit-backdrop-filter 180ms ease,
+    backdrop-filter 180ms ease;
+}
+
+.about.is-open::backdrop {
+  background: rgba(17, 17, 17, 0.32);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.about[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.about__panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.about__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.about__title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.about__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.about__close:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.about__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #2a2824;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.about__content > :first-child {
+  margin-top: 0;
+}
+
+.about__content h1,
+.about__content h2,
+.about__content h3 {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.about__content h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.about__content h2 {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.about__content h3 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+
+.about__content p,
+.about__content ul,
+.about__content ol,
+.about__content table,
+.about__content pre {
+  margin: 0.85rem 0;
+}
+
+.about__content ul,
+.about__content ol {
+  padding-left: 1.25rem;
+}
+
+.about__content a {
+  color: #0b693c;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.about__content a:hover {
+  color: var(--ink);
+}
+
+.about__content li > pre {
+  margin: 0.5rem 0;
+}
+
+.about__content li + li {
+  margin-top: 0.35rem;
+}
+
+.about__content code {
+  padding: 0.12em 0.38em;
+  border-radius: 0.32rem;
+  background: rgba(17, 17, 17, 0.07);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 0.86em;
+}
+
+.about__content pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: #171614;
+  color: #f4f1ea;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.about__content pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.about__content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.about__content th,
+.about__content td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.about__content th {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* 7. Responsive refinements ---------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .about,
+  .about::backdrop {
+    transition: none;
+  }
+}
 
 @media (max-width: 720px) {
   .timer__step-rule {
@@ -318,10 +571,6 @@ body::before {
 }
 
 @media (max-width: 420px) {
-  .timer__meta {
-    display: none;
-  }
-
   .timer__label {
     letter-spacing: 0.16em;
   }

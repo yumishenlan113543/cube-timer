@@ -4,12 +4,15 @@ A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript.
 
 ## Run
 
-Open `index.html` directly in a modern browser, or serve the folder:
+Recommended first, from easiest to most hands-on:
 
-```sh
-python3 -m http.server 8000
-# then visit http://localhost:8000
-```
+1. **Use the hosted GitHub Pages site (recommended):** open [https://yumishenlan113543.github.io/cube-timer/](https://yumishenlan113543.github.io/cube-timer/) in any modern browser. Nothing to install.
+2. **Open `index.html` directly (offline):** download or clone the repo and open `index.html` in a modern browser. The page is fully self-contained.
+3. **Serve locally (for development):** serve the folder over HTTP to preview local changes:
+   ```sh
+   python3 -m http.server 8000
+   # then visit http://localhost:8000
+   ```
 
 ## Controls
 
@@ -24,6 +27,7 @@ python3 -m http.server 8000
 - Pressing any key (including **Space**) while running stops the clock and leaves the final result in black.
 - The readout always shows total seconds with exactly three decimal places (`0.000`). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
+- Press the **About** button in the header to open this README in a dialog. Close it with the close button, the backdrop, or **Escape**.
 
 ## Project structure
 
@@ -34,7 +38,7 @@ src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and "seconds.mmm" formatting
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
 src/js/app.js           DOM binding, rAF readout loop, keyboard/focus listeners
-scripts/build.mjs       Inlines src/styles.css and the three scripts into index.html
+scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
 tests/                  Node test suites for formatting, engine, and build output
 ```
 

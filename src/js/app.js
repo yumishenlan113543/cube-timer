@@ -35,9 +35,13 @@
   const display = document.getElementById('timer-display');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
+  const aboutButton = document.getElementById('about-button');
+  const aboutDialog = document.getElementById('about-dialog');
+  const aboutClose = document.getElementById('about-close');
 
   let frameRequestId = null;
   let displayCharCount = 0;
+  let aboutCloseTimerId = null;
 
   const engine = new TimerEngine({
     onStateChange: handleStateChange,
@@ -106,6 +110,11 @@
   }
 
   function handleKeyDown(event) {
+    // While the About dialog is open, leave keyboard handling to the dialog.
+    if (aboutDialog.open) {
+      return;
+    }
+
     // Stop Space from scrolling the page or activating a focused element.
     // The engine itself decides whether the key changes the timer state.
     if (isSpacebarEvent(event)) {
@@ -116,12 +125,69 @@
   }
 
   function handleKeyUp(event) {
+    if (aboutDialog.open) {
+      return;
+    }
+
     // Space's keyup can also activate buttons in some browsers; suppress it.
     if (isSpacebarEvent(event)) {
       event.preventDefault();
     }
 
     engine.handleKeyUp(event);
+  }
+
+  function openAboutDialog() {
+    engine.cancelPending();
+
+    if (aboutCloseTimerId !== null) {
+      window.clearTimeout(aboutCloseTimerId);
+      aboutCloseTimerId = null;
+    }
+
+    if (!aboutDialog.open) {
+      aboutDialog.showModal();
+      // Force the initial hidden style to apply before transitioning in.
+      void aboutDialog.offsetWidth;
+    }
+
+    aboutDialog.classList.add('is-open');
+  }
+
+  function closeAboutDialog() {
+    if (!aboutDialog.open || !aboutDialog.classList.contains('is-open') || aboutCloseTimerId !== null) {
+      return;
+    }
+
+    aboutDialog.classList.remove('is-open');
+    aboutCloseTimerId = window.setTimeout(() => {
+      aboutCloseTimerId = null;
+      if (!aboutDialog.classList.contains('is-open')) {
+        aboutDialog.close();
+      }
+    }, 185);
+  }
+
+  function handleAboutCancel(event) {
+    // Intercept Escape so the dialog can animate out before closing.
+    event.preventDefault();
+    closeAboutDialog();
+  }
+
+  function handleAboutBackdropClick(event) {
+    // Clicks on the backdrop target the dialog element itself.
+    if (event.target === aboutDialog) {
+      closeAboutDialog();
+    }
+  }
+
+  function handleAboutDialogClose() {
+    aboutDialog.classList.remove('is-open');
+    if (aboutCloseTimerId !== null) {
+      window.clearTimeout(aboutCloseTimerId);
+      aboutCloseTimerId = null;
+    }
+    aboutButton.focus();
   }
 
   /** A key released outside the window never fires keyup here, so cancel holds. */
@@ -144,4 +210,10 @@
   window.addEventListener('blur', cancelPendingHold);
   window.addEventListener('pagehide', () => engine.dispose());
   document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  aboutButton.addEventListener('click', openAboutDialog);
+  aboutClose.addEventListener('click', closeAboutDialog);
+  aboutDialog.addEventListener('cancel', handleAboutCancel);
+  aboutDialog.addEventListener('click', handleAboutBackdropClick);
+  aboutDialog.addEventListener('close', handleAboutDialogClose);
 })();
