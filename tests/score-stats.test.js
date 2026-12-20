@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  isDnfResult,
   slowestTime,
   fastestTime,
   meanOf3,
@@ -92,6 +93,87 @@ test('computeStatChanges ignores stats that only just became available', () => {
   assert.deepEqual(computeStatChanges(before, after), {
     slowest: null,
     fastest: null,
+    mo3: null,
+    ao5: null,
+    ao12: null,
+  });
+});
+
+test('DNF results are ignored by slowest and fastest', () => {
+  const results = [
+    { elapsedMs: 4000, dnf: false },
+    { elapsedMs: 1200, dnf: true },
+    { elapsedMs: 3200, dnf: false },
+  ];
+
+  assert.equal(slowestTime(results), 4000);
+  assert.equal(fastestTime(results), 3200);
+  assert.equal(slowestTime([Infinity, Infinity]), null);
+  assert.equal(fastestTime([Infinity, Infinity]), null);
+  assert.equal(isDnfResult({ elapsedMs: 1000, dnf: true }), true);
+  assert.equal(isDnfResult(1000), false);
+});
+
+test('a DNF makes mo3 unavailable', () => {
+  assert.equal(meanOf3([1000, 2000, Infinity]), null);
+  assert.equal(
+    meanOf3([
+      { elapsedMs: 1000, dnf: false },
+      { elapsedMs: 2000, dnf: true },
+      { elapsedMs: 3000, dnf: false },
+    ]),
+    null
+  );
+
+  // A DNF outside the most recent three does not matter.
+  assert.equal(meanOf3([Infinity, 1000, 2000, 3000]), 2000);
+});
+
+test('one DNF in ao5 or ao12 is dropped as the worst result', () => {
+  // Window has one DNF plus 1s, 2s, 3s, 4s: DNF and 1s are dropped, average 2/3/4 = 3s.
+  assert.equal(trimmedAverageOfN([1000, 2000, 3000, 4000, Infinity], 5), 3000);
+  assert.equal(
+    trimmedAverageOfN(
+      [
+        { elapsedMs: 1000, dnf: false },
+        { elapsedMs: 2000, dnf: false },
+        { elapsedMs: 3000, dnf: true },
+        { elapsedMs: 4000, dnf: false },
+        { elapsedMs: 5000, dnf: false },
+      ],
+      5
+    ),
+    (2000 + 4000 + 5000) / 3
+  );
+
+  const ao12Window = [
+    ...Array.from({ length: 11 }, (_, index) => (index + 1) * 1000),
+    Infinity,
+  ];
+  // Drops 1s and DNF, averages 2s through 11s = 6.5s.
+  assert.equal(trimmedAverageOfN(ao12Window, 12), 6500);
+});
+
+test('two or more DNFs make an average unavailable', () => {
+  assert.equal(trimmedAverageOfN([1000, 2000, 3000, Infinity, Infinity], 5), null);
+  assert.equal(
+    trimmedAverageOfN([...Array.from({ length: 10 }, () => 1000), Infinity, Infinity], 12),
+    null
+  );
+});
+
+test('computeStats handles mixed DNF results across every stat', () => {
+  const results = [
+    { elapsedMs: 10000, dnf: true },
+    { elapsedMs: 1000, dnf: false },
+    { elapsedMs: 2000, dnf: false },
+    { elapsedMs: 3000, dnf: true },
+    { elapsedMs: 4000, dnf: false },
+  ];
+
+  assert.deepEqual(computeStats(results), {
+    slowest: 4000,
+    fastest: 1000,
     mo3: null,
     ao5: null,
     ao12: null,

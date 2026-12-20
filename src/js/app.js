@@ -82,7 +82,7 @@
   const RECENT_RESULT_LIMIT = 12;
   const EMPTY_STAT = '\u2014';
 
-  /** Completed attempts in whole milliseconds, oldest first. */
+  /** Completed attempts oldest first: `{ elapsedMs, dnf }` with whole milliseconds. */
   const results = [];
 
   let frameRequestId = null;
@@ -163,9 +163,10 @@
       empty.textContent = 'No results yet';
       scoreList.replaceChildren(empty);
     } else {
-      const items = recent.map((elapsedMs, offset) => {
+      const items = recent.map((result, offset) => {
+        const resultIndex = results.length - 1 - offset;
         const item = document.createElement('li');
-        item.className = 'score';
+        item.className = result.dnf ? 'score score--dnf' : 'score';
 
         const index = document.createElement('span');
         index.className = 'score__index';
@@ -173,9 +174,23 @@
 
         const time = document.createElement('span');
         time.className = 'score__time';
-        time.textContent = window.CubeTimer.formatElapsed(elapsedMs);
+        time.textContent = result.dnf
+          ? 'DNF'
+          : window.CubeTimer.formatElapsed(result.elapsedMs);
 
-        item.append(index, time);
+        const dnfButton = document.createElement('button');
+        dnfButton.type = 'button';
+        dnfButton.className = 'score__dnf';
+        dnfButton.dataset.resultIndex = String(resultIndex);
+        dnfButton.setAttribute('aria-pressed', String(Boolean(result.dnf)));
+        dnfButton.setAttribute(
+          'aria-label',
+          `${result.dnf ? 'Unmark' : 'Mark'} result #${resultIndex + 1} as DNF`
+        );
+        dnfButton.title = result.dnf ? 'Unmark DNF' : 'Mark as DNF';
+        dnfButton.textContent = 'DNF';
+
+        item.append(index, time, dnfButton);
         return item;
       });
 
@@ -196,8 +211,39 @@
 
   function recordResult(elapsedMs) {
     const previousStats = window.CubeTimer.computeStats(results);
-    results.push(window.CubeTimer.toWholeMilliseconds(elapsedMs));
+    results.push({
+      elapsedMs: window.CubeTimer.toWholeMilliseconds(elapsedMs),
+      dnf: false,
+    });
     renderScores(previousStats);
+  }
+
+  /** Toggles the DNF flag on a result and refreshes the list and stats. */
+  function toggleResultDnf(resultIndex) {
+    const result = results[resultIndex];
+    if (!result) {
+      return;
+    }
+
+    const previousStats = window.CubeTimer.computeStats(results);
+    result.dnf = !result.dnf;
+    renderScores(previousStats);
+  }
+
+  function handleScoreListClick(event) {
+    if (!event.target || typeof event.target.closest !== 'function') {
+      return;
+    }
+
+    const button = event.target.closest('.score__dnf');
+    if (!button || !scoreList.contains(button)) {
+      return;
+    }
+
+    const resultIndex = Number(button.dataset.resultIndex);
+    if (Number.isInteger(resultIndex)) {
+      toggleResultDnf(resultIndex);
+    }
   }
 
   /** Mirrors the engine phase into CSS (`data-state` / `data-scores`) and the hint text. */
@@ -545,6 +591,7 @@
   aboutDialog.addEventListener('close', handleAboutDialogClose);
 
   scoresButton.addEventListener('click', openScoresDialog);
+  scoreList.addEventListener('click', handleScoreListClick);
   scoresDialogClose.addEventListener('click', closeScoresDialog);
   scoresDialog.addEventListener('cancel', handleScoresCancel);
   scoresDialog.addEventListener('click', handleScoresBackdropClick);

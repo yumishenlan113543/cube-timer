@@ -36,6 +36,8 @@ Recommended first, from easiest to most hands-on:
 
 The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). When the latest result changes a stat, the seconds difference is shown next to it (for example `35.000 (-5)`), in green when the time improves and red when it worsens. The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a **Scores** button in the header opens the same scores and stats in a dialog.
 
+Each result has a **DNF** button to mark or unmark it as "Did Not Finish". A DNF is treated as the worst result in an average: mo3 is unavailable (`--`) if any of its three results is a DNF, while ao5 and ao12 drop one DNF as the worst result and become unavailable when a window contains two or more DNFs. DNFs are ignored when computing the slowest and fastest times.
+
 ### On a phone
 
 If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:
@@ -53,7 +55,7 @@ index.html              Generated, self-contained entry point (open this)
 src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and "seconds.mmm" formatting
-src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations
+src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations (with DNF handling)
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
 src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
 scripts/build.mjs       Inlines src/styles.css, the scripts, and README.md into index.html

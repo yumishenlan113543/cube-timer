@@ -201,7 +201,8 @@ body::before {
 .repo-button:focus-visible,
 .scores-button:focus-visible,
 .about__close:focus-visible,
-.scores-dialog__close:focus-visible {
+.scores-dialog__close:focus-visible,
+.score__dnf:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -519,7 +520,7 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
   padding: 0.22rem 0.48rem;
   border: 1px solid transparent;
   border-radius: 0.62rem;
@@ -541,9 +542,47 @@ body::before {
 }
 
 .score__time {
+  margin-left: auto;
   color: var(--ink);
   font-size: 0.72rem;
   font-weight: 650;
+}
+
+.score--dnf .score__time {
+  color: var(--color-ready);
+}
+
+.score__dnf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.18rem 0.36rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.48rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.score__dnf:hover {
+  border-color: rgba(208, 42, 42, 0.4);
+  color: var(--color-ready);
+}
+
+.score__dnf[aria-pressed="true"] {
+  border-color: rgba(208, 42, 42, 0.4);
+  background: rgba(208, 42, 42, 0.1);
+  color: var(--color-ready);
 }
 
 .scores__empty {
@@ -1200,6 +1239,7 @@ body::before {
 <ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li><li>The <strong>GitHub</strong> button in the header opens the source repository in a new tab.</li></ul>
 <h3>Scores and stats</h3>
 <p>The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). When the latest result changes a stat, the seconds difference is shown next to it (for example <code>35.000 (-5)</code>), in green when the time improves and red when it worsens. The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a <strong>Scores</strong> button in the header opens the same scores and stats in a dialog.</p>
+<p>Each result has a <strong>DNF</strong> button to mark or unmark it as &quot;Did Not Finish&quot;. A DNF is treated as the worst result in an average: mo3 is unavailable (<code>--</code>) if any of its three results is a DNF, while ao5 and ao12 drop one DNF as the worst result and become unavailable when a window contains two or more DNFs. DNFs are ignored when computing the slowest and fastest times.</p>
 <h3>On a phone</h3>
 <p>If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:</p>
 <ul><li>Place two fingers on the screen and hold until the readout turns green, then lift them to start the timer.</li><li>Lifting a finger while the readout is red cancels the attempt.</li><li>While running, touch the screen to stop the clock.</li></ul>
@@ -1209,7 +1249,7 @@ body::before {
 src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and &quot;seconds.mmm&quot; formatting
-src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations
+src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations (with DNF handling)
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
 src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
 scripts/build.mjs       Inlines src/styles.css, the scripts, and README.md into index.html
@@ -1321,11 +1361,17 @@ npm test        # or: node --test</code></pre>
  * Pure helpers kept free of DOM code so the browser app and Node tests share
  * the same definitions for single results, mo3, ao5, and ao12.
  *
+ * A result can be a number of milliseconds or an object such as
+ * `{ elapsedMs: 1234, dnf: true }`. DNF results (and non-finite numbers like
+ * Infinity) count as the worst possible result but never as slowest/fastest.
+ *
  * Conventions:
- *   - slowest / fastest consider every recorded result
+ *   - slowest / fastest consider finite, non-DNF results only
  *   - mo3, ao5, and ao12 use the most recent N results (null when incomplete)
- *   - mo3 is the plain mean of the last 3 results
+ *   - mo3 is the plain mean of the last 3 results (null if any is a DNF)
  *   - ao5 and ao12 drop the single best and worst result before averaging
+ *   - one DNF in an ao5/ao12 window acts as the dropped worst result; two or
+ *     more DNFs make that statistic unavailable (null)
  */
 (function (root, factory) {
   'use strict';
@@ -1346,21 +1392,79 @@ npm test        # or: node --test</code></pre>
   }
 
   /**
-   * @param {number[]} results Recorded times in milliseconds.
-   * @returns {number|null} Slowest result, or null when there are none.
+   * Reads the millisecond value from a numeric result or a result object.
+   *
+   * @param {number|{elapsedMs?: number, time?: number, timeMs?: number, ms?: number}} result
+   * @returns {number}
    */
-  function slowestTime(results) {
-    const list = asList(results);
-    return list.length ? Math.max(...list) : null;
+  function resultTime(result) {
+    if (typeof result === 'number') {
+      return result;
+    }
+
+    if (result && typeof result === 'object') {
+      for (const key of ['elapsedMs', 'time', 'timeMs', 'ms']) {
+        if (typeof result[key] === 'number') {
+          return result[key];
+        }
+      }
+    }
+
+    return Number(result);
   }
 
   /**
-   * @param {number[]} results Recorded times in milliseconds.
-   * @returns {number|null} Fastest result, or null when there are none.
+   * @param {*} result
+   * @returns {boolean} True when the result represents a DNF.
+   */
+  function isDnfResult(result) {
+    if (typeof result === 'number') {
+      return !Number.isFinite(result);
+    }
+
+    if (result === null || result === undefined) {
+      return true;
+    }
+
+    if (typeof result === 'string') {
+      return result.trim().toUpperCase() === 'DNF';
+    }
+
+    if (typeof result === 'object') {
+      if (result.dnf || result.isDnf || result.isDNF) {
+        return true;
+      }
+      if (typeof result.status === 'string' && result.status.trim().toUpperCase() === 'DNF') {
+        return true;
+      }
+      return !Number.isFinite(resultTime(result));
+    }
+
+    return false;
+  }
+
+  function finishedTimes(results) {
+    return asList(results)
+      .filter((result) => !isDnfResult(result))
+      .map(resultTime);
+  }
+
+  /**
+   * @param {Array<number|object>} results Recorded results.
+   * @returns {number|null} Slowest finished result, or null when there are none.
+   */
+  function slowestTime(results) {
+    const times = finishedTimes(results);
+    return times.length ? Math.max(...times) : null;
+  }
+
+  /**
+   * @param {Array<number|object>} results Recorded results.
+   * @returns {number|null} Fastest finished result, or null when there are none.
    */
   function fastestTime(results) {
-    const list = asList(results);
-    return list.length ? Math.min(...list) : null;
+    const times = finishedTimes(results);
+    return times.length ? Math.min(...times) : null;
   }
 
   function mean(values) {
@@ -1377,10 +1481,11 @@ npm test        # or: node --test</code></pre>
   }
 
   /**
-   * Mean of the most recent 3 results.
+   * Mean of the most recent 3 results. A single DNF already makes the mean
+   * unavailable because mo3 has no worst-result trim.
    *
-   * @param {number[]} results Recorded times in milliseconds, oldest first.
-   * @returns {number|null} Null when fewer than 3 results exist.
+   * @param {Array<number|object>} results Recorded results, oldest first.
+   * @returns {number|null} Null when fewer than 3 results exist or any is DNF.
    */
   function meanOf3(results) {
     const list = asList(results);
@@ -1388,16 +1493,23 @@ npm test        # or: node --test</code></pre>
       return null;
     }
 
-    return mean(list.slice(-3));
+    const recent = list.slice(-3);
+    if (recent.some(isDnfResult)) {
+      return null;
+    }
+
+    return mean(recent.map(resultTime));
   }
 
   /**
    * Trimmed average of the most recent `windowSize` results: the fastest and
-   * slowest are discarded and the remaining results are averaged.
+   * slowest are discarded and the remaining results are averaged. A single DNF
+   * is treated as the slowest result and discarded; two or more DNFs make the
+   * average unavailable.
    *
-   * @param {number[]} results Recorded times in milliseconds, oldest first.
+   * @param {Array<number|object>} results Recorded results, oldest first.
    * @param {number} windowSize Number of recent results in the average.
-   * @returns {number|null} Null when fewer than `windowSize` results exist.
+   * @returns {number|null} Null when incomplete or when 2+ results are DNF.
    */
   function trimmedAverageOfN(results, windowSize) {
     const list = asList(results);
@@ -1405,14 +1517,25 @@ npm test        # or: node --test</code></pre>
       return null;
     }
 
-    const window = list.slice(-windowSize).sort((a, b) => a - b);
-    return mean(window.slice(1, -1));
+    const recent = list.slice(-windowSize);
+    const dnfCount = recent.filter(isDnfResult).length;
+    if (dnfCount >= 2) {
+      return null;
+    }
+
+    const sorted = recent
+      .filter((result) => !isDnfResult(result))
+      .map(resultTime)
+      .sort((a, b) => a - b);
+
+    // A DNF already occupies the dropped worst slot, so only drop the best.
+    return dnfCount === 1 ? mean(sorted.slice(1)) : mean(sorted.slice(1, -1));
   }
 
   /**
    * Computes every value shown in the stats table in one pass.
    *
-   * @param {number[]} results Recorded times in milliseconds, oldest first.
+   * @param {Array<number|object>} results Recorded results, oldest first.
    * @returns {{ slowest: number|null, fastest: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
    */
   function computeStats(results) {
@@ -1451,6 +1574,7 @@ npm test        # or: node --test</code></pre>
   }
 
   return Object.freeze({
+    isDnfResult,
     slowestTime,
     fastestTime,
     meanOf3,
@@ -1811,7 +1935,7 @@ npm test        # or: node --test</code></pre>
   const RECENT_RESULT_LIMIT = 12;
   const EMPTY_STAT = '\u2014';
 
-  /** Completed attempts in whole milliseconds, oldest first. */
+  /** Completed attempts oldest first: `{ elapsedMs, dnf }` with whole milliseconds. */
   const results = [];
 
   let frameRequestId = null;
@@ -1892,9 +2016,10 @@ npm test        # or: node --test</code></pre>
       empty.textContent = 'No results yet';
       scoreList.replaceChildren(empty);
     } else {
-      const items = recent.map((elapsedMs, offset) => {
+      const items = recent.map((result, offset) => {
+        const resultIndex = results.length - 1 - offset;
         const item = document.createElement('li');
-        item.className = 'score';
+        item.className = result.dnf ? 'score score--dnf' : 'score';
 
         const index = document.createElement('span');
         index.className = 'score__index';
@@ -1902,9 +2027,23 @@ npm test        # or: node --test</code></pre>
 
         const time = document.createElement('span');
         time.className = 'score__time';
-        time.textContent = window.CubeTimer.formatElapsed(elapsedMs);
+        time.textContent = result.dnf
+          ? 'DNF'
+          : window.CubeTimer.formatElapsed(result.elapsedMs);
 
-        item.append(index, time);
+        const dnfButton = document.createElement('button');
+        dnfButton.type = 'button';
+        dnfButton.className = 'score__dnf';
+        dnfButton.dataset.resultIndex = String(resultIndex);
+        dnfButton.setAttribute('aria-pressed', String(Boolean(result.dnf)));
+        dnfButton.setAttribute(
+          'aria-label',
+          `${result.dnf ? 'Unmark' : 'Mark'} result #${resultIndex + 1} as DNF`
+        );
+        dnfButton.title = result.dnf ? 'Unmark DNF' : 'Mark as DNF';
+        dnfButton.textContent = 'DNF';
+
+        item.append(index, time, dnfButton);
         return item;
       });
 
@@ -1925,8 +2064,39 @@ npm test        # or: node --test</code></pre>
 
   function recordResult(elapsedMs) {
     const previousStats = window.CubeTimer.computeStats(results);
-    results.push(window.CubeTimer.toWholeMilliseconds(elapsedMs));
+    results.push({
+      elapsedMs: window.CubeTimer.toWholeMilliseconds(elapsedMs),
+      dnf: false,
+    });
     renderScores(previousStats);
+  }
+
+  /** Toggles the DNF flag on a result and refreshes the list and stats. */
+  function toggleResultDnf(resultIndex) {
+    const result = results[resultIndex];
+    if (!result) {
+      return;
+    }
+
+    const previousStats = window.CubeTimer.computeStats(results);
+    result.dnf = !result.dnf;
+    renderScores(previousStats);
+  }
+
+  function handleScoreListClick(event) {
+    if (!event.target || typeof event.target.closest !== 'function') {
+      return;
+    }
+
+    const button = event.target.closest('.score__dnf');
+    if (!button || !scoreList.contains(button)) {
+      return;
+    }
+
+    const resultIndex = Number(button.dataset.resultIndex);
+    if (Number.isInteger(resultIndex)) {
+      toggleResultDnf(resultIndex);
+    }
   }
 
   /** Mirrors the engine phase into CSS (`data-state` / `data-scores`) and the hint text. */
@@ -2274,6 +2444,7 @@ npm test        # or: node --test</code></pre>
   aboutDialog.addEventListener('close', handleAboutDialogClose);
 
   scoresButton.addEventListener('click', openScoresDialog);
+  scoreList.addEventListener('click', handleScoreListClick);
   scoresDialogClose.addEventListener('click', closeScoresDialog);
   scoresDialog.addEventListener('cancel', handleScoresCancel);
   scoresDialog.addEventListener('click', handleScoresBackdropClick);
