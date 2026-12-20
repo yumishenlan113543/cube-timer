@@ -112,6 +112,16 @@ export function renderReadmeHtml(markdown) {
       continue;
     }
 
+    if (/^\s*>\s?/.test(line)) {
+      const quoteLines = [];
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+        quoteLines.push(lines[index].replace(/^\s*>\s?/, ''));
+        index += 1;
+      }
+      html.push(`<blockquote>${renderReadmeHtml(quoteLines.join('\n'))}</blockquote>`);
+      continue;
+    }
+
     if (/^\s*-\s+/.test(line)) {
       const items = [];
       while (index < lines.length && /^\s*-\s+/.test(lines[index])) {
@@ -160,6 +170,7 @@ export function renderReadmeHtml(markdown) {
       !/^```/.test(lines[index]) &&
       !/^#{1,6}\s+/.test(lines[index]) &&
       !/^\s*\|/.test(lines[index]) &&
+      !/^\s*>\s?/.test(lines[index]) &&
       !/^\s*-\s+/.test(lines[index])
     ) {
       paragraph.push(lines[index].trim());

@@ -763,6 +763,22 @@ body::before {
   padding-left: 1.25rem;
 }
 
+.about__content blockquote {
+  margin: 0.85rem 0;
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--line);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: rgba(17, 17, 17, 0.04);
+}
+
+.about__content blockquote > :first-child {
+  margin-top: 0;
+}
+
+.about__content blockquote > :last-child {
+  margin-bottom: 0;
+}
+
 .about__content a {
   color: #0b693c;
   text-decoration-thickness: 1px;
