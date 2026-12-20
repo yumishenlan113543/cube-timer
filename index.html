@@ -26,9 +26,10 @@
      2. Page shell and background
      3. Header
      4. Timer stage (label, readout, hint)
-     5. Footer legend
-     6. About dialog
-     7. Responsive refinements
+     5. Floating scores panel
+     6. Footer legend
+     7. About dialog
+     8. Responsive refinements
    ========================================================================== */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -96,6 +97,9 @@ body::before {
 }
 
 .timer {
+  --score-panel-width: clamp(10.75rem, 17vw, 15.5rem);
+  --timer-shift: calc(var(--score-panel-width) * 0.5);
+
   position: relative;
   z-index: 1;
   display: grid;
@@ -109,6 +113,13 @@ body::before {
   padding: clamp(1.25rem, 3vw, 2.5rem) var(--page-gutter) clamp(1.25rem, 2.5vw, 2rem);
   -webkit-user-select: none;
   user-select: none;
+}
+
+.timer__body {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* 3. Header -------------------------------------------------------------- */
@@ -151,7 +162,8 @@ body::before {
   gap: clamp(0.6rem, 1.5vw, 1rem);
 }
 
-.about-button {
+.about-button,
+.scores-button {
   padding: 0.55rem 0.95rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -169,13 +181,21 @@ body::before {
     border-color 120ms ease;
 }
 
-.about-button:hover {
+/* The inline floating panel is used on desktop; phones get a dialog button. */
+.scores-button {
+  display: none;
+}
+
+.about-button:hover,
+.scores-button:hover {
   border-color: rgba(17, 17, 17, 0.35);
   background: rgba(255, 255, 255, 0.9);
 }
 
 .about-button:focus-visible,
-.about__close:focus-visible {
+.scores-button:focus-visible,
+.about__close:focus-visible,
+.scores-dialog__close:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -185,11 +205,24 @@ body::before {
 .timer__stage {
   display: flex;
   flex-direction: column;
+  grid-area: 1 / 1;
   align-items: center;
   justify-content: center;
   min-width: 0;
   padding: clamp(1.5rem, 4vh, 3rem) 0;
   text-align: center;
+  transform-origin: center center;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* With the scores visible, nudge the readout right and shrink it slightly. */
+.timer[data-scores="visible"] .timer__stage {
+  transform: translateX(var(--timer-shift)) scale(0.86);
+}
+
+.timer[data-scores="hidden"] .timer__stage {
+  transform: translateX(0) scale(1);
 }
 
 .timer__label {
@@ -230,6 +263,17 @@ body::before {
   letter-spacing: 0em;
   line-height: 0.92;
   white-space: nowrap;
+}
+
+/* Keep the readout clear of the floating panel while it is on screen. */
+.timer[data-scores="visible"] .timer__display {
+  --display-size-fluid: min(
+    28vw,
+    calc(
+      (100vw - 2 * var(--page-gutter) - var(--score-panel-width)) /
+        (var(--display-chars, 5) * 0.6)
+    )
+  );
 }
 
 /*
@@ -308,7 +352,191 @@ body::before {
   padding-right: 0.1rem;
 }
 
-/* 5. Footer legend ------------------------------------------------------- */
+/* 5. Floating scores panel ------------------------------------------------ */
+
+.scores {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--score-panel-width);
+  max-height: 100%;
+  transform: translateY(-50%) translateX(0) scale(1);
+  transform-origin: left center;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 320ms ease 80ms,
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.timer[data-scores="hidden"] .scores {
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) translateX(-1.25rem) scale(0.96);
+  transition:
+    opacity 220ms ease,
+    transform 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 360ms;
+}
+
+.scores__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.35rem;
+  background: rgba(251, 249, 245, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 28px 60px -32px rgba(17, 17, 17, 0.45),
+    0 6px 18px -12px rgba(17, 17, 17, 0.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+
+.scores__section {
+  min-height: 0;
+}
+
+.scores__section:not(.scores__results) {
+  flex: 0 0 auto;
+}
+
+.scores__title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 750;
+  letter-spacing: 0.17em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stats-table {
+  width: 100%;
+  margin-top: 0.25rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.22rem 0.18rem;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.15;
+}
+
+.stats-table tr:last-child th,
+.stats-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.stats-table th {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.stats-table td {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.scores__results {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+
+.scores__results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.18rem 0.3rem;
+}
+
+.scores__count {
+  color: var(--muted);
+  font-size: 0.56rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.scores__list {
+  display: grid;
+  gap: 0.16rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(17, 17, 17, 0.22) transparent;
+  scrollbar-width: thin;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.22rem 0.48rem;
+  border: 1px solid transparent;
+  border-radius: 0.62rem;
+  background: rgba(255, 255, 255, 0.48);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.score:first-child {
+  border-color: rgba(17, 17, 17, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 14px -12px rgba(17, 17, 17, 0.45);
+}
+
+.score__index {
+  color: var(--muted);
+  font-size: 0.54rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.score__time {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.scores__empty {
+  padding: 0.7rem 0.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 0.7rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* 6. Footer legend ------------------------------------------------------- */
 
 .timer__footer {
   display: flex;
@@ -351,9 +579,10 @@ body::before {
   background: var(--line-strong);
 }
 
-/* 6. About dialog -------------------------------------------------------- */
+/* 7. Dialogs (About and Scores) ------------------------------------------ */
 
-.about {
+.about,
+.scores-dialog {
   width: min(44rem, calc(100vw - 2rem));
   max-height: min(84vh, 52rem);
   padding: 0;
@@ -372,12 +601,14 @@ body::before {
     transform 180ms ease;
 }
 
-.about.is-open {
+.about.is-open,
+.scores-dialog.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
-.about::backdrop {
+.about::backdrop,
+.scores-dialog::backdrop {
   background: rgba(17, 17, 17, 0);
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
@@ -387,26 +618,30 @@ body::before {
     backdrop-filter 180ms ease;
 }
 
-.about.is-open::backdrop {
+.about.is-open::backdrop,
+.scores-dialog.is-open::backdrop {
   background: rgba(17, 17, 17, 0.32);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 
-.about[open] {
+.about[open],
+.scores-dialog[open] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.about__panel {
+.about__panel,
+.scores-dialog__panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
   max-height: inherit;
 }
 
-.about__header {
+.about__header,
+.scores-dialog__header {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -417,7 +652,8 @@ body::before {
   background: rgba(255, 255, 255, 0.5);
 }
 
-.about__title {
+.about__title,
+.scores-dialog__title {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 750;
@@ -426,7 +662,8 @@ body::before {
   text-transform: uppercase;
 }
 
-.about__close {
+.about__close,
+.scores-dialog__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -443,9 +680,43 @@ body::before {
   cursor: pointer;
 }
 
-.about__close:hover {
+.about__close:hover,
+.scores-dialog__close:hover {
   border-color: var(--line-strong);
   color: var(--ink);
+}
+
+.scores-dialog {
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: min(84vh, 40rem);
+}
+
+.scores-dialog__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.scores-dialog__content .scores__panel {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.scores-dialog__content .scores__results {
+  flex: 0 0 auto;
+}
+
+.scores-dialog__content .scores__list {
+  overflow: visible;
 }
 
 .about__content {
@@ -571,12 +842,67 @@ body::before {
   text-transform: uppercase;
 }
 
-/* 7. Responsive refinements ---------------------------------------------- */
+/* 8. Responsive refinements ---------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .about,
-  .about::backdrop {
+  .about::backdrop,
+  .scores-dialog,
+  .scores-dialog::backdrop,
+  .scores,
+  .timer[data-scores] .scores,
+  .timer__stage,
+  .timer[data-scores] .timer__stage {
     transition: none;
+  }
+}
+
+/*
+ * Phones hide the inline floating panel entirely; the header's Scores button
+ * opens the same card in a dialog instead. This covers touch-first devices in
+ * any orientation as well as narrow desktop windows.
+ */
+.timer.is-touch-first .scores {
+  display: none;
+}
+
+.timer.is-touch-first .scores-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.timer.is-touch-first[data-scores="visible"] .timer__stage,
+.timer.is-touch-first[data-scores="hidden"] .timer__stage {
+  transform: none;
+}
+
+.timer.is-touch-first[data-scores="visible"] .timer__display {
+  --display-size-fluid: min(
+    28vw,
+    calc((100vw - 2 * var(--page-gutter)) / (var(--display-chars, 5) * 0.6))
+  );
+}
+
+@media (max-width: 760px) {
+  .scores {
+    display: none;
+  }
+
+  .scores-button {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .timer[data-scores="visible"] .timer__stage,
+  .timer[data-scores="hidden"] .timer__stage {
+    transform: none;
+  }
+
+  .timer[data-scores="visible"] .timer__display {
+    --display-size-fluid: min(
+      28vw,
+      calc((100vw - 2 * var(--page-gutter)) / (var(--display-chars, 5) * 0.6))
+    );
   }
 }
 
@@ -591,6 +917,35 @@ body::before {
 }
 
 @media (max-width: 420px) {
+  .timer__header {
+    gap: 0.5rem;
+  }
+
+  .brand {
+    gap: 0.45rem;
+  }
+
+  .brand__mark {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .brand__name {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .timer__actions {
+    gap: 0.4rem;
+  }
+
+  .about-button,
+  .scores-button {
+    padding: 0.48rem 0.65rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+
   .timer__label {
     letter-spacing: 0.16em;
   }
@@ -632,7 +987,7 @@ body::before {
 </style>
 </head>
 <body>
-  <main class="timer" id="timer" data-state="idle">
+  <main class="timer" id="timer" data-state="idle" data-scores="visible">
     <header class="timer__header">
       <div class="brand">
         <!--
@@ -659,6 +1014,15 @@ body::before {
       </div>
       <div class="timer__actions">
         <button
+          class="scores-button"
+          id="scores-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="scores-dialog"
+        >
+          Scores
+        </button>
+        <button
           class="about-button"
           id="about-button"
           type="button"
@@ -670,29 +1034,73 @@ body::before {
       </div>
     </header>
 
-    <section class="timer__stage" aria-labelledby="timer-label">
-      <p class="timer__label" id="timer-label">
-        Elapsed time <span class="timer__label-separator" aria-hidden="true">/</span> seconds
-      </p>
+    <div class="timer__body">
+      <aside class="scores" id="scores-panel" aria-label="Session statistics and recent results">
+        <div class="scores__panel">
+          <section class="scores__section" aria-labelledby="stats-title">
+            <h2 class="scores__title" id="stats-title">Stats</h2>
+            <table class="stats-table">
+              <tbody>
+                <tr>
+                  <th scope="row">Slowest</th>
+                  <td id="stat-slowest">&mdash;</td>
+                </tr>
+                <tr>
+                  <th scope="row">Fastest</th>
+                  <td id="stat-fastest">&mdash;</td>
+                </tr>
+                <tr>
+                  <th scope="row">Mo3</th>
+                  <td id="stat-mo3">&mdash;</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ao5</th>
+                  <td id="stat-ao5">&mdash;</td>
+                </tr>
+                <tr>
+                  <th scope="row">Ao12</th>
+                  <td id="stat-ao12">&mdash;</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
 
-      <!--
-        role="timer" keeps the rapidly changing value from being announced on
-        every animation frame, while the instruction below is a live region.
-      -->
-      <output
-        class="timer__display"
-        id="timer-display"
-        role="timer"
-        aria-label="Elapsed time in seconds"
-      >0.000</output>
+          <section class="scores__section scores__results" aria-labelledby="results-title">
+            <div class="scores__results-header">
+              <h2 class="scores__title" id="results-title">Results</h2>
+              <span class="scores__count" id="results-count">0 / 12</span>
+            </div>
+            <ol class="scores__list" id="score-list">
+              <li class="scores__empty">No results yet</li>
+            </ol>
+          </section>
+        </div>
+      </aside>
 
-      <p class="timer__hint" aria-live="polite">
-        <kbd class="keycap" id="timer-key">Space</kbd>
-        <span class="timer__instruction" id="timer-instruction">
-          Hold until green, then release to start.
-        </span>
-      </p>
-    </section>
+      <section class="timer__stage" aria-labelledby="timer-label">
+        <p class="timer__label" id="timer-label">
+          Elapsed time <span class="timer__label-separator" aria-hidden="true">/</span> seconds
+        </p>
+
+        <!--
+          role="timer" keeps the rapidly changing value from being announced on
+          every animation frame, while the instruction below is a live region.
+        -->
+        <output
+          class="timer__display"
+          id="timer-display"
+          role="timer"
+          aria-label="Elapsed time in seconds"
+        >0.000</output>
+
+        <p class="timer__hint" aria-live="polite">
+          <kbd class="keycap" id="timer-key">Space</kbd>
+          <span class="timer__instruction" id="timer-instruction">
+            Hold until green, then release to start.
+          </span>
+        </p>
+      </section>
+    </div>
 
     <footer class="timer__footer" aria-label="Timer controls">
       <span class="timer__step">Hold <kbd id="timer-step-key">Space</kbd></span>
@@ -703,6 +1111,24 @@ body::before {
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step" id="timer-step-stop">Any key stops</span>
     </footer>
+
+    <dialog class="scores-dialog" id="scores-dialog" aria-labelledby="scores-dialog-title">
+      <div class="scores-dialog__panel">
+        <header class="scores-dialog__header">
+          <h2 class="scores-dialog__title" id="scores-dialog-title">Scores</h2>
+          <button
+            class="scores-dialog__close"
+            id="scores-dialog-close"
+            type="button"
+            aria-label="Close scores dialog"
+          >
+            &times;
+          </button>
+        </header>
+        <!-- The floating scores card is moved here while the dialog is open. -->
+        <div class="scores-dialog__content" id="scores-dialog-content"></div>
+      </div>
+    </dialog>
 
     <dialog class="about" id="about-dialog" aria-labelledby="about-title">
       <div class="about__panel">
@@ -725,6 +1151,8 @@ body::before {
 <h2>Controls</h2>
 <table><thead><tr><th>State</th><th>Display</th><th>What happens</th></tr></thead><tbody><tr><td>Normal (<code>idle</code>)</td><td>Black</td><td>Shows <code>0.000</code>, a stopped result, or the running time.</td></tr><tr><td>Ready (<code>ready</code>)</td><td>Red</td><td>Press and hold <strong>Space</strong> to prepare a fresh attempt.</td></tr><tr><td>Armed (<code>armed</code>)</td><td>Green</td><td>After holding for 1 second the readout turns green.</td></tr><tr><td>Running (<code>running</code>)</td><td>Black</td><td>Release <strong>Space</strong> while green to start timing.</td></tr></tbody></table>
 <ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li></ul>
+<h3>Scores and stats</h3>
+<p>The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a <strong>Scores</strong> button in the header opens the same scores and stats in a dialog.</p>
 <h3>On a phone</h3>
 <p>If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:</p>
 <ul><li>Place two fingers on the screen and hold until the readout turns green, then lift them to start the timer.</li><li>Lifting a finger while the readout is red cancels the attempt.</li><li>While running, touch the screen to stop the clock.</li></ul>
@@ -734,10 +1162,11 @@ body::before {
 src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and &quot;seconds.mmm&quot; formatting
+src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
 src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
-scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
-tests/                  Node test suites for formatting, engine, and build output</code></pre>
+scripts/build.mjs       Inlines src/styles.css, the scripts, and README.md into index.html
+tests/                  Node test suites for formatting, stats, engine, and build output</code></pre>
 <p>All CSS and JavaScript are inlined into <code>index.html</code> by <code>scripts/build.mjs</code>. The classic scripts share a small <code>CubeTimer</code> namespace and run in order, so no bundler or module loader is required. Keeping logic in <code>src/js/</code> preserves clear module boundaries and lets the engine be tested without a DOM.</p>
 <h2>Develop and test</h2>
 <p>Requires Node.js 18 or newer, only for building and running tests:</p>
@@ -810,6 +1239,130 @@ npm test        # or: node --test</code></pre>
   return Object.freeze({
     toWholeMilliseconds,
     formatElapsed,
+  });
+});
+</script>
+
+<!-- Source: js/score-stats.js -->
+<script>
+/**
+ * Score statistics for the Cube Timer.
+ *
+ * Pure helpers kept free of DOM code so the browser app and Node tests share
+ * the same definitions for single results, mo3, ao5, and ao12.
+ *
+ * Conventions:
+ *   - slowest / fastest consider every recorded result
+ *   - mo3, ao5, and ao12 use the most recent N results (null when incomplete)
+ *   - mo3 is the plain mean of the last 3 results
+ *   - ao5 and ao12 drop the single best and worst result before averaging
+ */
+(function (root, factory) {
+  'use strict';
+
+  const api = factory();
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    // Browser build: add to the shared namespace created by the other scripts.
+    root.CubeTimer = Object.assign(root.CubeTimer || {}, api);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function asList(results) {
+    return Array.isArray(results) ? results : [];
+  }
+
+  /**
+   * @param {number[]} results Recorded times in milliseconds.
+   * @returns {number|null} Slowest result, or null when there are none.
+   */
+  function slowestTime(results) {
+    const list = asList(results);
+    return list.length ? Math.max(...list) : null;
+  }
+
+  /**
+   * @param {number[]} results Recorded times in milliseconds.
+   * @returns {number|null} Fastest result, or null when there are none.
+   */
+  function fastestTime(results) {
+    const list = asList(results);
+    return list.length ? Math.min(...list) : null;
+  }
+
+  function mean(values) {
+    if (!values.length) {
+      return null;
+    }
+
+    let total = 0;
+    for (const value of values) {
+      total += value;
+    }
+
+    return total / values.length;
+  }
+
+  /**
+   * Mean of the most recent 3 results.
+   *
+   * @param {number[]} results Recorded times in milliseconds, oldest first.
+   * @returns {number|null} Null when fewer than 3 results exist.
+   */
+  function meanOf3(results) {
+    const list = asList(results);
+    if (list.length < 3) {
+      return null;
+    }
+
+    return mean(list.slice(-3));
+  }
+
+  /**
+   * Trimmed average of the most recent `windowSize` results: the fastest and
+   * slowest are discarded and the remaining results are averaged.
+   *
+   * @param {number[]} results Recorded times in milliseconds, oldest first.
+   * @param {number} windowSize Number of recent results in the average.
+   * @returns {number|null} Null when fewer than `windowSize` results exist.
+   */
+  function trimmedAverageOfN(results, windowSize) {
+    const list = asList(results);
+    if (!Number.isInteger(windowSize) || windowSize < 3 || list.length < windowSize) {
+      return null;
+    }
+
+    const window = list.slice(-windowSize).sort((a, b) => a - b);
+    return mean(window.slice(1, -1));
+  }
+
+  /**
+   * Computes every value shown in the stats table in one pass.
+   *
+   * @param {number[]} results Recorded times in milliseconds, oldest first.
+   * @returns {{ slowest: number|null, fastest: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
+   */
+  function computeStats(results) {
+    const list = asList(results);
+
+    return {
+      slowest: slowestTime(list),
+      fastest: fastestTime(list),
+      mo3: meanOf3(list),
+      ao5: trimmedAverageOfN(list, 5),
+      ao12: trimmedAverageOfN(list, 12),
+    };
+  }
+
+  return Object.freeze({
+    slowestTime,
+    fastestTime,
+    meanOf3,
+    trimmedAverageOfN,
+    computeStats,
   });
 });
 </script>
@@ -1144,9 +1697,33 @@ npm test        # or: node --test</code></pre>
   const aboutDialog = document.getElementById('about-dialog');
   const aboutClose = document.getElementById('about-close');
 
+  const scoresPanel = document.getElementById('scores-panel');
+  const scoresPanelCard = scoresPanel.querySelector('.scores__panel');
+  const scoresButton = document.getElementById('scores-button');
+  const scoresDialog = document.getElementById('scores-dialog');
+  const scoresDialogClose = document.getElementById('scores-dialog-close');
+  const scoresDialogContent = document.getElementById('scores-dialog-content');
+  const scoreList = document.getElementById('score-list');
+  const resultsCount = document.getElementById('results-count');
+  const statElements = Object.freeze({
+    slowest: document.getElementById('stat-slowest'),
+    fastest: document.getElementById('stat-fastest'),
+    mo3: document.getElementById('stat-mo3'),
+    ao5: document.getElementById('stat-ao5'),
+    ao12: document.getElementById('stat-ao12'),
+  });
+
+  /** How many recent results the floating score list displays. */
+  const RECENT_RESULT_LIMIT = 12;
+  const EMPTY_STAT = '\u2014';
+
+  /** Completed attempts in whole milliseconds, oldest first. */
+  const results = [];
+
   let frameRequestId = null;
   let displayCharCount = 0;
   let aboutCloseTimerId = null;
+  let scoresCloseTimerId = null;
 
   const activeTouchPointers = new Set();
   let holdBlockedUntilTouchesEnd = false;
@@ -1161,6 +1738,14 @@ npm test        # or: node --test</code></pre>
 
   const touchFirstDevice = detectTouchFirstDevice();
   let touchHints = touchFirstDevice;
+
+  if (touchFirstDevice) {
+    root.classList.add('is-touch-first');
+  }
+
+  function isAnyDialogOpen() {
+    return aboutDialog.open || scoresDialog.open;
+  }
 
   const engine = new TimerEngine({
     onStateChange: handleStateChange,
@@ -1182,9 +1767,58 @@ npm test        # or: node --test</code></pre>
     }
   }
 
-  /** Mirrors the engine phase into CSS (`data-state`) and the hint text. */
+  /** Rebuilds the recent-results list and the stats table from `results`. */
+  function renderScores() {
+    const recent = results.slice(-RECENT_RESULT_LIMIT).reverse();
+
+    if (recent.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'scores__empty';
+      empty.textContent = 'No results yet';
+      scoreList.replaceChildren(empty);
+    } else {
+      const items = recent.map((elapsedMs, offset) => {
+        const item = document.createElement('li');
+        item.className = 'score';
+
+        const index = document.createElement('span');
+        index.className = 'score__index';
+        index.textContent = `#${results.length - offset}`;
+
+        const time = document.createElement('span');
+        time.className = 'score__time';
+        time.textContent = window.CubeTimer.formatElapsed(elapsedMs);
+
+        item.append(index, time);
+        return item;
+      });
+
+      scoreList.replaceChildren(...items);
+    }
+
+    resultsCount.textContent = `${Math.min(results.length, RECENT_RESULT_LIMIT)} / ${RECENT_RESULT_LIMIT}`;
+
+    const stats = window.CubeTimer.computeStats(results);
+    for (const key of Object.keys(statElements)) {
+      const value = stats[key];
+      statElements[key].textContent =
+        value === null ? EMPTY_STAT : window.CubeTimer.formatElapsed(value);
+    }
+  }
+
+  function recordResult(elapsedMs) {
+    results.push(window.CubeTimer.toWholeMilliseconds(elapsedMs));
+    renderScores();
+  }
+
+  /** Mirrors the engine phase into CSS (`data-state` / `data-scores`) and the hint text. */
   function renderState(state) {
     root.dataset.state = state;
+
+    // The score panel floats aside during idle phases and hides while timing.
+    const scoresHidden = state === TimerState.RUNNING;
+    root.dataset.scores = scoresHidden ? 'hidden' : 'visible';
+    scoresPanel.setAttribute('aria-hidden', scoresHidden ? 'true' : 'false');
 
     const instructions = touchHints ? TOUCH_INSTRUCTIONS : KEYBOARD_INSTRUCTIONS;
     const copy = instructions[state];
@@ -1197,7 +1831,12 @@ npm test        # or: node --test</code></pre>
   }
 
   /** Reacts to every engine transition (idle -> ready -> armed -> running ...). */
-  function handleStateChange({ state }) {
+  function handleStateChange({ state, previousState }) {
+    // A run always ends in idle with the final elapsed time still readable.
+    if (previousState === TimerState.RUNNING && state === TimerState.IDLE) {
+      recordResult(engine.getElapsedMs());
+    }
+
     renderState(state);
     renderTime();
     syncAnimationLoop(state);
@@ -1234,8 +1873,8 @@ npm test        # or: node --test</code></pre>
   }
 
   function handleKeyDown(event) {
-    // While the About dialog is open, leave keyboard handling to the dialog.
-    if (aboutDialog.open) {
+    // While a dialog is open, leave keyboard handling to the dialog.
+    if (isAnyDialogOpen()) {
       return;
     }
 
@@ -1254,7 +1893,7 @@ npm test        # or: node --test</code></pre>
   }
 
   function handleKeyUp(event) {
-    if (aboutDialog.open) {
+    if (isAnyDialogOpen()) {
       return;
     }
 
@@ -1284,7 +1923,7 @@ npm test        # or: node --test</code></pre>
   }
 
   function handlePointerDown(event) {
-    if (event.pointerType !== 'touch' || aboutDialog.open) {
+    if (event.pointerType !== 'touch' || isAnyDialogOpen()) {
       return;
     }
 
@@ -1358,7 +1997,7 @@ npm test        # or: node --test</code></pre>
   }
 
   function handleContextMenu(event) {
-    if (aboutDialog.open || isInteractiveTouchTarget(event.target)) {
+    if (isAnyDialogOpen() || isInteractiveTouchTarget(event.target)) {
       return;
     }
 
@@ -1421,6 +2060,68 @@ npm test        # or: node --test</code></pre>
     aboutButton.focus();
   }
 
+  function openScoresDialog() {
+    cancelPendingHold();
+
+    if (scoresCloseTimerId !== null) {
+      window.clearTimeout(scoresCloseTimerId);
+      scoresCloseTimerId = null;
+    }
+
+    if (!scoresDialog.open) {
+      // Reuse the live scores card so stats and results stay in sync.
+      scoresDialogContent.append(scoresPanelCard);
+      root.classList.add('is-dialog-open');
+      scoresDialog.showModal();
+      // Force the initial hidden style to apply before transitioning in.
+      void scoresDialog.offsetWidth;
+    }
+
+    scoresDialog.classList.add('is-open');
+  }
+
+  function closeScoresDialog() {
+    if (
+      !scoresDialog.open ||
+      !scoresDialog.classList.contains('is-open') ||
+      scoresCloseTimerId !== null
+    ) {
+      return;
+    }
+
+    scoresDialog.classList.remove('is-open');
+    scoresCloseTimerId = window.setTimeout(() => {
+      scoresCloseTimerId = null;
+      if (!scoresDialog.classList.contains('is-open')) {
+        scoresDialog.close();
+      }
+    }, 185);
+  }
+
+  function handleScoresCancel(event) {
+    // Intercept Escape so the dialog can animate out before closing.
+    event.preventDefault();
+    closeScoresDialog();
+  }
+
+  function handleScoresBackdropClick(event) {
+    // Clicks on the backdrop target the dialog element itself.
+    if (event.target === scoresDialog) {
+      closeScoresDialog();
+    }
+  }
+
+  function handleScoresDialogClose() {
+    scoresDialog.classList.remove('is-open');
+    root.classList.remove('is-dialog-open');
+    if (scoresCloseTimerId !== null) {
+      window.clearTimeout(scoresCloseTimerId);
+      scoresCloseTimerId = null;
+    }
+    scoresPanel.append(scoresPanelCard);
+    scoresButton.focus();
+  }
+
   /** A key or touch released outside the window never fires an end event, so cancel holds. */
   function cancelPendingHold() {
     engine.cancelPending();
@@ -1436,6 +2137,7 @@ npm test        # or: node --test</code></pre>
   // Initial paint, then listen for global keyboard and focus events.
   renderState(engine.getState());
   renderTime();
+  renderScores();
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
@@ -1452,6 +2154,12 @@ npm test        # or: node --test</code></pre>
   aboutDialog.addEventListener('cancel', handleAboutCancel);
   aboutDialog.addEventListener('click', handleAboutBackdropClick);
   aboutDialog.addEventListener('close', handleAboutDialogClose);
+
+  scoresButton.addEventListener('click', openScoresDialog);
+  scoresDialogClose.addEventListener('click', closeScoresDialog);
+  scoresDialog.addEventListener('cancel', handleScoresCancel);
+  scoresDialog.addEventListener('click', handleScoresBackdropClick);
+  scoresDialog.addEventListener('close', handleScoresDialogClose);
 })();
 </script>
 </body>

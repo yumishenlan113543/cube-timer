@@ -62,9 +62,33 @@
   const aboutDialog = document.getElementById('about-dialog');
   const aboutClose = document.getElementById('about-close');
 
+  const scoresPanel = document.getElementById('scores-panel');
+  const scoresPanelCard = scoresPanel.querySelector('.scores__panel');
+  const scoresButton = document.getElementById('scores-button');
+  const scoresDialog = document.getElementById('scores-dialog');
+  const scoresDialogClose = document.getElementById('scores-dialog-close');
+  const scoresDialogContent = document.getElementById('scores-dialog-content');
+  const scoreList = document.getElementById('score-list');
+  const resultsCount = document.getElementById('results-count');
+  const statElements = Object.freeze({
+    slowest: document.getElementById('stat-slowest'),
+    fastest: document.getElementById('stat-fastest'),
+    mo3: document.getElementById('stat-mo3'),
+    ao5: document.getElementById('stat-ao5'),
+    ao12: document.getElementById('stat-ao12'),
+  });
+
+  /** How many recent results the floating score list displays. */
+  const RECENT_RESULT_LIMIT = 12;
+  const EMPTY_STAT = '\u2014';
+
+  /** Completed attempts in whole milliseconds, oldest first. */
+  const results = [];
+
   let frameRequestId = null;
   let displayCharCount = 0;
   let aboutCloseTimerId = null;
+  let scoresCloseTimerId = null;
 
   const activeTouchPointers = new Set();
   let holdBlockedUntilTouchesEnd = false;
@@ -79,6 +103,14 @@
 
   const touchFirstDevice = detectTouchFirstDevice();
   let touchHints = touchFirstDevice;
+
+  if (touchFirstDevice) {
+    root.classList.add('is-touch-first');
+  }
+
+  function isAnyDialogOpen() {
+    return aboutDialog.open || scoresDialog.open;
+  }
 
   const engine = new TimerEngine({
     onStateChange: handleStateChange,
@@ -100,9 +132,58 @@
     }
   }
 
-  /** Mirrors the engine phase into CSS (`data-state`) and the hint text. */
+  /** Rebuilds the recent-results list and the stats table from `results`. */
+  function renderScores() {
+    const recent = results.slice(-RECENT_RESULT_LIMIT).reverse();
+
+    if (recent.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'scores__empty';
+      empty.textContent = 'No results yet';
+      scoreList.replaceChildren(empty);
+    } else {
+      const items = recent.map((elapsedMs, offset) => {
+        const item = document.createElement('li');
+        item.className = 'score';
+
+        const index = document.createElement('span');
+        index.className = 'score__index';
+        index.textContent = `#${results.length - offset}`;
+
+        const time = document.createElement('span');
+        time.className = 'score__time';
+        time.textContent = window.CubeTimer.formatElapsed(elapsedMs);
+
+        item.append(index, time);
+        return item;
+      });
+
+      scoreList.replaceChildren(...items);
+    }
+
+    resultsCount.textContent = `${Math.min(results.length, RECENT_RESULT_LIMIT)} / ${RECENT_RESULT_LIMIT}`;
+
+    const stats = window.CubeTimer.computeStats(results);
+    for (const key of Object.keys(statElements)) {
+      const value = stats[key];
+      statElements[key].textContent =
+        value === null ? EMPTY_STAT : window.CubeTimer.formatElapsed(value);
+    }
+  }
+
+  function recordResult(elapsedMs) {
+    results.push(window.CubeTimer.toWholeMilliseconds(elapsedMs));
+    renderScores();
+  }
+
+  /** Mirrors the engine phase into CSS (`data-state` / `data-scores`) and the hint text. */
   function renderState(state) {
     root.dataset.state = state;
+
+    // The score panel floats aside during idle phases and hides while timing.
+    const scoresHidden = state === TimerState.RUNNING;
+    root.dataset.scores = scoresHidden ? 'hidden' : 'visible';
+    scoresPanel.setAttribute('aria-hidden', scoresHidden ? 'true' : 'false');
 
     const instructions = touchHints ? TOUCH_INSTRUCTIONS : KEYBOARD_INSTRUCTIONS;
     const copy = instructions[state];
@@ -115,7 +196,12 @@
   }
 
   /** Reacts to every engine transition (idle -> ready -> armed -> running ...). */
-  function handleStateChange({ state }) {
+  function handleStateChange({ state, previousState }) {
+    // A run always ends in idle with the final elapsed time still readable.
+    if (previousState === TimerState.RUNNING && state === TimerState.IDLE) {
+      recordResult(engine.getElapsedMs());
+    }
+
     renderState(state);
     renderTime();
     syncAnimationLoop(state);
@@ -152,8 +238,8 @@
   }
 
   function handleKeyDown(event) {
-    // While the About dialog is open, leave keyboard handling to the dialog.
-    if (aboutDialog.open) {
+    // While a dialog is open, leave keyboard handling to the dialog.
+    if (isAnyDialogOpen()) {
       return;
     }
 
@@ -172,7 +258,7 @@
   }
 
   function handleKeyUp(event) {
-    if (aboutDialog.open) {
+    if (isAnyDialogOpen()) {
       return;
     }
 
@@ -202,7 +288,7 @@
   }
 
   function handlePointerDown(event) {
-    if (event.pointerType !== 'touch' || aboutDialog.open) {
+    if (event.pointerType !== 'touch' || isAnyDialogOpen()) {
       return;
     }
 
@@ -276,7 +362,7 @@
   }
 
   function handleContextMenu(event) {
-    if (aboutDialog.open || isInteractiveTouchTarget(event.target)) {
+    if (isAnyDialogOpen() || isInteractiveTouchTarget(event.target)) {
       return;
     }
 
@@ -339,6 +425,68 @@
     aboutButton.focus();
   }
 
+  function openScoresDialog() {
+    cancelPendingHold();
+
+    if (scoresCloseTimerId !== null) {
+      window.clearTimeout(scoresCloseTimerId);
+      scoresCloseTimerId = null;
+    }
+
+    if (!scoresDialog.open) {
+      // Reuse the live scores card so stats and results stay in sync.
+      scoresDialogContent.append(scoresPanelCard);
+      root.classList.add('is-dialog-open');
+      scoresDialog.showModal();
+      // Force the initial hidden style to apply before transitioning in.
+      void scoresDialog.offsetWidth;
+    }
+
+    scoresDialog.classList.add('is-open');
+  }
+
+  function closeScoresDialog() {
+    if (
+      !scoresDialog.open ||
+      !scoresDialog.classList.contains('is-open') ||
+      scoresCloseTimerId !== null
+    ) {
+      return;
+    }
+
+    scoresDialog.classList.remove('is-open');
+    scoresCloseTimerId = window.setTimeout(() => {
+      scoresCloseTimerId = null;
+      if (!scoresDialog.classList.contains('is-open')) {
+        scoresDialog.close();
+      }
+    }, 185);
+  }
+
+  function handleScoresCancel(event) {
+    // Intercept Escape so the dialog can animate out before closing.
+    event.preventDefault();
+    closeScoresDialog();
+  }
+
+  function handleScoresBackdropClick(event) {
+    // Clicks on the backdrop target the dialog element itself.
+    if (event.target === scoresDialog) {
+      closeScoresDialog();
+    }
+  }
+
+  function handleScoresDialogClose() {
+    scoresDialog.classList.remove('is-open');
+    root.classList.remove('is-dialog-open');
+    if (scoresCloseTimerId !== null) {
+      window.clearTimeout(scoresCloseTimerId);
+      scoresCloseTimerId = null;
+    }
+    scoresPanel.append(scoresPanelCard);
+    scoresButton.focus();
+  }
+
   /** A key or touch released outside the window never fires an end event, so cancel holds. */
   function cancelPendingHold() {
     engine.cancelPending();
@@ -354,6 +502,7 @@
   // Initial paint, then listen for global keyboard and focus events.
   renderState(engine.getState());
   renderTime();
+  renderScores();
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
@@ -370,4 +519,10 @@
   aboutDialog.addEventListener('cancel', handleAboutCancel);
   aboutDialog.addEventListener('click', handleAboutBackdropClick);
   aboutDialog.addEventListener('close', handleAboutDialogClose);
+
+  scoresButton.addEventListener('click', openScoresDialog);
+  scoresDialogClose.addEventListener('click', closeScoresDialog);
+  scoresDialog.addEventListener('cancel', handleScoresCancel);
+  scoresDialog.addEventListener('click', handleScoresBackdropClick);
+  scoresDialog.addEventListener('close', handleScoresDialogClose);
 })();

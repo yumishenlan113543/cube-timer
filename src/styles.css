@@ -6,9 +6,10 @@
      2. Page shell and background
      3. Header
      4. Timer stage (label, readout, hint)
-     5. Footer legend
-     6. About dialog
-     7. Responsive refinements
+     5. Floating scores panel
+     6. Footer legend
+     7. About dialog
+     8. Responsive refinements
    ========================================================================== */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -76,6 +77,9 @@ body::before {
 }
 
 .timer {
+  --score-panel-width: clamp(10.75rem, 17vw, 15.5rem);
+  --timer-shift: calc(var(--score-panel-width) * 0.5);
+
   position: relative;
   z-index: 1;
   display: grid;
@@ -89,6 +93,13 @@ body::before {
   padding: clamp(1.25rem, 3vw, 2.5rem) var(--page-gutter) clamp(1.25rem, 2.5vw, 2rem);
   -webkit-user-select: none;
   user-select: none;
+}
+
+.timer__body {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* 3. Header -------------------------------------------------------------- */
@@ -131,7 +142,8 @@ body::before {
   gap: clamp(0.6rem, 1.5vw, 1rem);
 }
 
-.about-button {
+.about-button,
+.scores-button {
   padding: 0.55rem 0.95rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -149,13 +161,21 @@ body::before {
     border-color 120ms ease;
 }
 
-.about-button:hover {
+/* The inline floating panel is used on desktop; phones get a dialog button. */
+.scores-button {
+  display: none;
+}
+
+.about-button:hover,
+.scores-button:hover {
   border-color: rgba(17, 17, 17, 0.35);
   background: rgba(255, 255, 255, 0.9);
 }
 
 .about-button:focus-visible,
-.about__close:focus-visible {
+.scores-button:focus-visible,
+.about__close:focus-visible,
+.scores-dialog__close:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
@@ -165,11 +185,24 @@ body::before {
 .timer__stage {
   display: flex;
   flex-direction: column;
+  grid-area: 1 / 1;
   align-items: center;
   justify-content: center;
   min-width: 0;
   padding: clamp(1.5rem, 4vh, 3rem) 0;
   text-align: center;
+  transform-origin: center center;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* With the scores visible, nudge the readout right and shrink it slightly. */
+.timer[data-scores="visible"] .timer__stage {
+  transform: translateX(var(--timer-shift)) scale(0.86);
+}
+
+.timer[data-scores="hidden"] .timer__stage {
+  transform: translateX(0) scale(1);
 }
 
 .timer__label {
@@ -210,6 +243,17 @@ body::before {
   letter-spacing: 0em;
   line-height: 0.92;
   white-space: nowrap;
+}
+
+/* Keep the readout clear of the floating panel while it is on screen. */
+.timer[data-scores="visible"] .timer__display {
+  --display-size-fluid: min(
+    28vw,
+    calc(
+      (100vw - 2 * var(--page-gutter) - var(--score-panel-width)) /
+        (var(--display-chars, 5) * 0.6)
+    )
+  );
 }
 
 /*
@@ -288,7 +332,191 @@ body::before {
   padding-right: 0.1rem;
 }
 
-/* 5. Footer legend ------------------------------------------------------- */
+/* 5. Floating scores panel ------------------------------------------------ */
+
+.scores {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--score-panel-width);
+  max-height: 100%;
+  transform: translateY(-50%) translateX(0) scale(1);
+  transform-origin: left center;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 320ms ease 80ms,
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.timer[data-scores="hidden"] .scores {
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-50%) translateX(-1.25rem) scale(0.96);
+  transition:
+    opacity 220ms ease,
+    transform 360ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 360ms;
+}
+
+.scores__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 0;
+  max-height: 100%;
+  padding: 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.35rem;
+  background: rgba(251, 249, 245, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 28px 60px -32px rgba(17, 17, 17, 0.45),
+    0 6px 18px -12px rgba(17, 17, 17, 0.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+
+.scores__section {
+  min-height: 0;
+}
+
+.scores__section:not(.scores__results) {
+  flex: 0 0 auto;
+}
+
+.scores__title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 750;
+  letter-spacing: 0.17em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stats-table {
+  width: 100%;
+  margin-top: 0.25rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 0.22rem 0.18rem;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.15;
+}
+
+.stats-table tr:last-child th,
+.stats-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.stats-table th {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.stats-table td {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.scores__results {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+
+.scores__results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.18rem 0.3rem;
+}
+
+.scores__count {
+  color: var(--muted);
+  font-size: 0.56rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.scores__list {
+  display: grid;
+  gap: 0.16rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(17, 17, 17, 0.22) transparent;
+  scrollbar-width: thin;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.22rem 0.48rem;
+  border: 1px solid transparent;
+  border-radius: 0.62rem;
+  background: rgba(255, 255, 255, 0.48);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.score:first-child {
+  border-color: rgba(17, 17, 17, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 14px -12px rgba(17, 17, 17, 0.45);
+}
+
+.score__index {
+  color: var(--muted);
+  font-size: 0.54rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+
+.score__time {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.scores__empty {
+  padding: 0.7rem 0.5rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 0.7rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* 6. Footer legend ------------------------------------------------------- */
 
 .timer__footer {
   display: flex;
@@ -331,9 +559,10 @@ body::before {
   background: var(--line-strong);
 }
 
-/* 6. About dialog -------------------------------------------------------- */
+/* 7. Dialogs (About and Scores) ------------------------------------------ */
 
-.about {
+.about,
+.scores-dialog {
   width: min(44rem, calc(100vw - 2rem));
   max-height: min(84vh, 52rem);
   padding: 0;
@@ -352,12 +581,14 @@ body::before {
     transform 180ms ease;
 }
 
-.about.is-open {
+.about.is-open,
+.scores-dialog.is-open {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
-.about::backdrop {
+.about::backdrop,
+.scores-dialog::backdrop {
   background: rgba(17, 17, 17, 0);
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
@@ -367,26 +598,30 @@ body::before {
     backdrop-filter 180ms ease;
 }
 
-.about.is-open::backdrop {
+.about.is-open::backdrop,
+.scores-dialog.is-open::backdrop {
   background: rgba(17, 17, 17, 0.32);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 
-.about[open] {
+.about[open],
+.scores-dialog[open] {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.about__panel {
+.about__panel,
+.scores-dialog__panel {
   display: flex;
   flex-direction: column;
   min-height: 0;
   max-height: inherit;
 }
 
-.about__header {
+.about__header,
+.scores-dialog__header {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -397,7 +632,8 @@ body::before {
   background: rgba(255, 255, 255, 0.5);
 }
 
-.about__title {
+.about__title,
+.scores-dialog__title {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 750;
@@ -406,7 +642,8 @@ body::before {
   text-transform: uppercase;
 }
 
-.about__close {
+.about__close,
+.scores-dialog__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -423,9 +660,43 @@ body::before {
   cursor: pointer;
 }
 
-.about__close:hover {
+.about__close:hover,
+.scores-dialog__close:hover {
   border-color: var(--line-strong);
   color: var(--ink);
+}
+
+.scores-dialog {
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: min(84vh, 40rem);
+}
+
+.scores-dialog__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.scores-dialog__content .scores__panel {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.scores-dialog__content .scores__results {
+  flex: 0 0 auto;
+}
+
+.scores-dialog__content .scores__list {
+  overflow: visible;
 }
 
 .about__content {
@@ -551,12 +822,67 @@ body::before {
   text-transform: uppercase;
 }
 
-/* 7. Responsive refinements ---------------------------------------------- */
+/* 8. Responsive refinements ---------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .about,
-  .about::backdrop {
+  .about::backdrop,
+  .scores-dialog,
+  .scores-dialog::backdrop,
+  .scores,
+  .timer[data-scores] .scores,
+  .timer__stage,
+  .timer[data-scores] .timer__stage {
     transition: none;
+  }
+}
+
+/*
+ * Phones hide the inline floating panel entirely; the header's Scores button
+ * opens the same card in a dialog instead. This covers touch-first devices in
+ * any orientation as well as narrow desktop windows.
+ */
+.timer.is-touch-first .scores {
+  display: none;
+}
+
+.timer.is-touch-first .scores-button {
+  display: inline-flex;
+  align-items: center;
+}
+
+.timer.is-touch-first[data-scores="visible"] .timer__stage,
+.timer.is-touch-first[data-scores="hidden"] .timer__stage {
+  transform: none;
+}
+
+.timer.is-touch-first[data-scores="visible"] .timer__display {
+  --display-size-fluid: min(
+    28vw,
+    calc((100vw - 2 * var(--page-gutter)) / (var(--display-chars, 5) * 0.6))
+  );
+}
+
+@media (max-width: 760px) {
+  .scores {
+    display: none;
+  }
+
+  .scores-button {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .timer[data-scores="visible"] .timer__stage,
+  .timer[data-scores="hidden"] .timer__stage {
+    transform: none;
+  }
+
+  .timer[data-scores="visible"] .timer__display {
+    --display-size-fluid: min(
+      28vw,
+      calc((100vw - 2 * var(--page-gutter)) / (var(--display-chars, 5) * 0.6))
+    );
   }
 }
 
@@ -571,6 +897,35 @@ body::before {
 }
 
 @media (max-width: 420px) {
+  .timer__header {
+    gap: 0.5rem;
+  }
+
+  .brand {
+    gap: 0.45rem;
+  }
+
+  .brand__mark {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .brand__name {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+  }
+
+  .timer__actions {
+    gap: 0.4rem;
+  }
+
+  .about-button,
+  .scores-button {
+    padding: 0.48rem 0.65rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+
   .timer__label {
     letter-spacing: 0.16em;
   }

@@ -174,6 +174,7 @@ export function renderReadmeHtml(markdown) {
 /** Order matters: each script adds to or consumes the CubeTimer namespace. */
 export const SCRIPT_FILES = Object.freeze([
   'js/time-format.js',
+  'js/score-stats.js',
   'js/timer-engine.js',
   'js/app.js',
 ]);

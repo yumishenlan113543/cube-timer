@@ -31,6 +31,10 @@ Recommended first, from easiest to most hands-on:
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
 - Press the **About** button in the header to open this README in a dialog. Close it with the close button, the backdrop, or **Escape**.
 
+### Scores and stats
+
+The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a **Scores** button in the header opens the same scores and stats in a dialog.
+
 ### On a phone
 
 If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:
@@ -48,10 +52,11 @@ index.html              Generated, self-contained entry point (open this)
 src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and "seconds.mmm" formatting
+src/js/score-stats.js   Slowest/fastest, mo3, ao5, and ao12 calculations
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
 src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
-scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
-tests/                  Node test suites for formatting, engine, and build output
+scripts/build.mjs       Inlines src/styles.css, the scripts, and README.md into index.html
+tests/                  Node test suites for formatting, stats, engine, and build output
 ```
 
 All CSS and JavaScript are inlined into `index.html` by `scripts/build.mjs`. The classic scripts share a small `CubeTimer` namespace and run in order, so no bundler or module loader is required. Keeping logic in `src/js/` preserves clear module boundaries and lets the engine be tested without a DOM.
