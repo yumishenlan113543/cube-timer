@@ -110,7 +110,15 @@
           <section class="scores__section scores__results" aria-labelledby="results-title">
             <div class="scores__results-header">
               <h2 class="scores__title" id="results-title">Results</h2>
-              <span class="scores__count" id="results-count">0 / 12</span>
+              <div class="scores__results-meta">
+                <span class="scores__count" id="results-count">0 / 12</span>
+                <button
+                  class="scores__reset"
+                  id="reset-button"
+                  type="button"
+                  aria-keyshortcuts="R"
+                >Reset</button>
+              </div>
             </div>
             <ol class="scores__list" id="score-list">
               <li class="scores__empty">No results yet</li>
@@ -152,6 +160,8 @@
       <span class="timer__step" id="timer-step-release">Release to start</span>
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step" id="timer-step-stop">Any key stops</span>
+      <span class="timer__step-rule timer__step-rule--reset" aria-hidden="true"></span>
+      <span class="timer__step timer__step--reset"><kbd>R</kbd> resets scores</span>
     </footer>
 
     <dialog class="scores-dialog" id="scores-dialog" aria-labelledby="scores-dialog-title">

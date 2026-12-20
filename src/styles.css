@@ -475,12 +475,50 @@ body::before {
   padding: 0 0.18rem 0.3rem;
 }
 
+.scores__results-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .scores__count {
   color: var(--muted);
   font-size: 0.56rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
+}
+
+.scores__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.42rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.5rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.scores__reset:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.scores__reset:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .scores__list {
@@ -574,6 +612,19 @@ body::before {
   font-weight: 550;
   letter-spacing: 0.04em;
   text-align: center;
+}
+
+.scores__empty--enter {
+  animation: scores-empty-in 140ms ease both;
+}
+
+@keyframes scores-empty-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* 6. Footer legend ------------------------------------------------------- */
@@ -911,6 +962,10 @@ body::before {
   .timer[data-scores] .timer__stage {
     transition: none;
   }
+
+  .scores__empty--enter {
+    animation: none;
+  }
 }
 
 /*
@@ -919,6 +974,11 @@ body::before {
  * any orientation as well as narrow desktop windows.
  */
 .timer.is-touch-first .scores {
+  display: none;
+}
+
+.timer.is-touch-first .timer__step--reset,
+.timer.is-touch-first .timer__step-rule--reset {
   display: none;
 }
 

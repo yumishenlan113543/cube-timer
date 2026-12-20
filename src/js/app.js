@@ -70,6 +70,7 @@
   const scoresDialogContent = document.getElementById('scores-dialog-content');
   const scoreList = document.getElementById('score-list');
   const resultsCount = document.getElementById('results-count');
+  const resetButton = document.getElementById('reset-button');
   const statElements = Object.freeze({
     slowest: document.getElementById('stat-slowest'),
     fastest: document.getElementById('stat-fastest'),
@@ -89,6 +90,8 @@
   let displayCharCount = 0;
   let aboutCloseTimerId = null;
   let scoresCloseTimerId = null;
+  let listCollapseAnimation = null;
+  let listRenderGeneration = 0;
 
   const activeTouchPointers = new Set();
   let holdBlockedUntilTouchesEnd = false;
@@ -153,8 +156,8 @@
     element.replaceChildren(...nodes);
   }
 
-  /** Rebuilds the recent-results list and the stats table from `results`. */
-  function renderScores(previousStats = null) {
+  /** Rebuilds the recent-results list from `results`. */
+  function renderRecentResults() {
     const recent = results.slice(-RECENT_RESULT_LIMIT).reverse();
 
     if (recent.length === 0) {
@@ -162,41 +165,45 @@
       empty.className = 'scores__empty';
       empty.textContent = 'No results yet';
       scoreList.replaceChildren(empty);
-    } else {
-      const items = recent.map((result, offset) => {
-        const resultIndex = results.length - 1 - offset;
-        const item = document.createElement('li');
-        item.className = result.dnf ? 'score score--dnf' : 'score';
-
-        const index = document.createElement('span');
-        index.className = 'score__index';
-        index.textContent = `#${results.length - offset}`;
-
-        const time = document.createElement('span');
-        time.className = 'score__time';
-        time.textContent = result.dnf
-          ? 'DNF'
-          : window.CubeTimer.formatElapsed(result.elapsedMs);
-
-        const dnfButton = document.createElement('button');
-        dnfButton.type = 'button';
-        dnfButton.className = 'score__dnf';
-        dnfButton.dataset.resultIndex = String(resultIndex);
-        dnfButton.setAttribute('aria-pressed', String(Boolean(result.dnf)));
-        dnfButton.setAttribute(
-          'aria-label',
-          `${result.dnf ? 'Unmark' : 'Mark'} result #${resultIndex + 1} as DNF`
-        );
-        dnfButton.title = result.dnf ? 'Unmark DNF' : 'Mark as DNF';
-        dnfButton.textContent = 'DNF';
-
-        item.append(index, time, dnfButton);
-        return item;
-      });
-
-      scoreList.replaceChildren(...items);
+      return;
     }
 
+    const items = recent.map((result, offset) => {
+      const resultIndex = results.length - 1 - offset;
+      const item = document.createElement('li');
+      item.className = result.dnf ? 'score score--dnf' : 'score';
+
+      const index = document.createElement('span');
+      index.className = 'score__index';
+      index.textContent = `#${results.length - offset}`;
+
+      const time = document.createElement('span');
+      time.className = 'score__time';
+      time.textContent = result.dnf
+        ? 'DNF'
+        : window.CubeTimer.formatElapsed(result.elapsedMs);
+
+      const dnfButton = document.createElement('button');
+      dnfButton.type = 'button';
+      dnfButton.className = 'score__dnf';
+      dnfButton.dataset.resultIndex = String(resultIndex);
+      dnfButton.setAttribute('aria-pressed', String(Boolean(result.dnf)));
+      dnfButton.setAttribute(
+        'aria-label',
+        `${result.dnf ? 'Unmark' : 'Mark'} result #${resultIndex + 1} as DNF`
+      );
+      dnfButton.title = result.dnf ? 'Unmark DNF' : 'Mark as DNF';
+      dnfButton.textContent = 'DNF';
+
+      item.append(index, time, dnfButton);
+      return item;
+    });
+
+    scoreList.replaceChildren(...items);
+  }
+
+  /** Paints the result counter and stats table from `results`. */
+  function renderScoreSummary(previousStats = null) {
     resultsCount.textContent = `${Math.min(results.length, RECENT_RESULT_LIMIT)} / ${RECENT_RESULT_LIMIT}`;
 
     const stats = window.CubeTimer.computeStats(results);
@@ -207,6 +214,21 @@
     for (const key of Object.keys(statElements)) {
       renderStat(statElements[key], stats[key], changes ? changes[key] : null);
     }
+  }
+
+  function cancelListCollapseAnimation() {
+    if (listCollapseAnimation !== null) {
+      listCollapseAnimation.cancel();
+      listCollapseAnimation = null;
+    }
+  }
+
+  /** Rebuilds the recent-results list and the stats table from `results`. */
+  function renderScores(previousStats = null) {
+    listRenderGeneration += 1;
+    cancelListCollapseAnimation();
+    renderRecentResults();
+    renderScoreSummary(previousStats);
   }
 
   function recordResult(elapsedMs) {
@@ -228,6 +250,97 @@
     const previousStats = window.CubeTimer.computeStats(results);
     result.dnf = !result.dnf;
     renderScores(previousStats);
+  }
+
+  /** Clears all recorded results, stats, and the recent results list. */
+  function resetScores() {
+    if (results.length === 0) {
+      return;
+    }
+
+    results.length = 0;
+    renderScoreSummary();
+
+    const items = Array.from(scoreList.querySelectorAll('.score'));
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (
+      items.length === 0 ||
+      reduceMotion ||
+      typeof scoreList.animate !== 'function'
+    ) {
+      renderScores();
+      return;
+    }
+
+    listRenderGeneration += 1;
+    const generation = listRenderGeneration;
+    cancelListCollapseAnimation();
+
+    const listRect = scoreList.getBoundingClientRect();
+
+    // Measure the empty placeholder off-screen so the collapse ends at the
+    // exact height it will occupy, avoiding a layout snap when it appears.
+    const placeholder = document.createElement('li');
+    placeholder.className = 'scores__empty';
+    placeholder.textContent = 'No results yet';
+    placeholder.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;width:${listRect.width}px`;
+    scoreList.append(placeholder);
+    const placeholderHeight = placeholder.getBoundingClientRect().height;
+    placeholder.remove();
+
+    items.forEach((item, index) => {
+      if (typeof item.animate !== 'function') {
+        return;
+      }
+
+      item.animate(
+        [
+          { opacity: 1, transform: 'translateY(0) scale(1)' },
+          { opacity: 0, transform: 'translateY(-4px) scale(0.96)' },
+        ],
+        {
+          duration: 150,
+          delay: Math.min(index, 8) * 12,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          fill: 'both',
+        }
+      );
+    });
+
+    const animation = scoreList.animate(
+      [
+        { height: `${listRect.height}px`, overflow: 'hidden' },
+        { height: `${placeholderHeight}px`, overflow: 'hidden' },
+      ],
+      {
+        duration: 240,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards',
+      }
+    );
+
+    listCollapseAnimation = animation;
+
+    animation.finished
+      .then(() => {
+        if (generation !== listRenderGeneration) {
+          return;
+        }
+        cancelListCollapseAnimation();
+        renderScores();
+        const empty = scoreList.querySelector('.scores__empty');
+        if (empty) {
+          empty.classList.add('scores__empty--enter');
+        }
+      })
+      .catch(() => {
+        if (generation === listRenderGeneration) {
+          cancelListCollapseAnimation();
+        }
+      });
   }
 
   function handleScoreListClick(event) {
@@ -315,6 +428,21 @@
 
     // Phones use the two-finger gesture; ignore Space key events there.
     if (touchFirstDevice && isSpacebarEvent(event)) {
+      return;
+    }
+
+    // "R" resets all scores on desktop while the timer is not running.
+    if (
+      !touchFirstDevice &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      (event.key === 'r' || event.key === 'R') &&
+      engine.getState() === TimerState.IDLE
+    ) {
+      event.preventDefault();
+      resetScores();
       return;
     }
 
@@ -591,6 +719,7 @@
   aboutDialog.addEventListener('close', handleAboutDialogClose);
 
   scoresButton.addEventListener('click', openScoresDialog);
+  resetButton.addEventListener('click', resetScores);
   scoreList.addEventListener('click', handleScoreListClick);
   scoresDialogClose.addEventListener('click', closeScoresDialog);
   scoresDialog.addEventListener('cancel', handleScoresCancel);

@@ -29,6 +29,7 @@ Recommended first, from easiest to most hands-on:
 - Pressing any key (including **Space**) while running stops the clock and leaves the final result in black.
 - The readout always shows total seconds with exactly three decimal places (`0.000`). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
+- Press **R** on a desktop keyboard while the timer is idle to reset all scores (same as the **Reset** button).
 - Press the **About** button in the header to open this README in a dialog. Close it with the close button, the backdrop, or **Escape**.
 - The **GitHub** button in the header opens the source repository in a new tab.
 
@@ -36,7 +37,7 @@ Recommended first, from easiest to most hands-on:
 
 The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). When the latest result changes a stat, the seconds difference is shown next to it (for example `35.000 (-5)`), in green when the time improves and red when it worsens. The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a **Scores** button in the header opens the same scores and stats in a dialog.
 
-Each result has a **DNF** button to mark or unmark it as "Did Not Finish". A DNF is treated as the worst result in an average: mo3 is unavailable (`--`) if any of its three results is a DNF, while ao5 and ao12 drop one DNF as the worst result and become unavailable when a window contains two or more DNFs. DNFs are ignored when computing the slowest and fastest times.
+Each result has a **DNF** button to mark or unmark it as "Did Not Finish". A DNF is treated as the worst result in an average: mo3 is unavailable (`--`) if any of its three results is a DNF, while ao5 and ao12 drop one DNF as the worst result and become unavailable when a window contains two or more DNFs. DNFs are ignored when computing the slowest and fastest times. The **Reset** button in the Results header clears all recorded results and stats.
 
 ### On a phone
 
