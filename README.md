@@ -2,6 +2,8 @@
 
 A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript. The built `index.html` is fully self-contained: no build step or network is needed to run it, and it works when opened directly, served over HTTP, or loaded in a preview pane that only reads `index.html`.
 
+> **Note:** This is just a pure vibe-coding project. But if you're willing to submit a PR, I would really appreciate it.
+
 ## Run
 
 Recommended first, from easiest to most hands-on:
