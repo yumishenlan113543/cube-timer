@@ -317,3 +317,52 @@ test('dispose releases a pending hold timer without changing the visible time', 
   assert.equal(harness.pendingTimerCount, 0);
   assert.equal(engine.getState(), TimerState.READY);
 });
+
+test('hold start/end methods drive the same flow for touch input', () => {
+  const harness = createHarness();
+  const { engine, stateChanges } = harness;
+
+  engine.handleHoldEnd(); // idle: no effect
+  assert.equal(engine.getState(), TimerState.IDLE);
+
+  engine.handleHoldStart();
+  assert.equal(engine.getState(), TimerState.READY);
+  assert.equal(engine.getElapsedMs(), 0);
+
+  // A second start while holding must not restart the countdown.
+  harness.advance(600);
+  engine.handleHoldStart();
+  harness.advance(400);
+  assert.equal(engine.getState(), TimerState.ARMED);
+
+  engine.handleHoldEnd();
+  assert.equal(engine.getState(), TimerState.RUNNING);
+
+  harness.advance(1250);
+  engine.handleHoldStart(); // ignored while running
+  assert.equal(engine.getState(), TimerState.RUNNING);
+
+  engine.handleStop();
+  assert.equal(engine.getState(), TimerState.IDLE);
+  assert.equal(formatElapsed(engine.getElapsedMs()), '1.250');
+
+  engine.handleStop(); // idle: no effect
+  assert.equal(engine.getState(), TimerState.IDLE);
+
+  engine.handleHoldStart();
+  engine.handleHoldEnd(); // release before green cancels
+  assert.equal(engine.getState(), TimerState.IDLE);
+  assert.equal(formatElapsed(engine.getElapsedMs()), '0.000');
+
+  assert.deepEqual(
+    stateChanges.map(({ state }) => state),
+    [
+      TimerState.READY,
+      TimerState.ARMED,
+      TimerState.RUNNING,
+      TimerState.IDLE,
+      TimerState.READY,
+      TimerState.IDLE,
+    ],
+  );
+});

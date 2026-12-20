@@ -29,6 +29,16 @@ Recommended first, from easiest to most hands-on:
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
 - Press the **About** button in the header to open this README in a dialog. Close it with the close button, the backdrop, or **Escape**.
 
+### On a phone
+
+If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:
+
+- Place two fingers on the screen and hold until the readout turns green, then lift them to start the timer.
+- Lifting a finger while the readout is red cancels the attempt.
+- While running, touch the screen to stop the clock.
+
+The on-screen hints switch to these touch instructions automatically on touch-first devices, and Space key events are ignored there so only the two-finger gesture controls the timer.
+
 ## Project structure
 
 ```
@@ -37,7 +47,7 @@ src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and "seconds.mmm" formatting
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
-src/js/app.js           DOM binding, rAF readout loop, keyboard/focus listeners
+src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
 scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
 tests/                  Node test suites for formatting, engine, and build output
 ```

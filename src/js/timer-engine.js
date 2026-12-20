@@ -5,15 +5,15 @@
  * timing rules, and reports state changes to the application layer. Clocks and
  * timers are injectable so the exact same logic can be tested with fake time.
  *
- * State flow (Space = spacebar):
+ * State flow (a hold is Space down, or two fingers on a touchscreen):
  *
- *   idle --Space down--> ready --hold 1 s--> armed
- *    ^                    |                   |
- *    |                    | Space up          | Space up
- *    |                    v                   v
- *    +---(cancelled)------+                running
+ *   idle --hold down--> ready --hold 1 s--> armed
+ *    ^                   |                   |
+ *    |                   | hold up           | hold up
+ *    |                   v                   v
+ *    +---(cancelled)-----+                running
  *    ^                                        |
- *    +---------------any key down-------------+
+ *    +---------------fresh input down---------+
  *
  * Colors and labels are presentation concerns handled by app.js.
  */
@@ -120,22 +120,20 @@
 
       // While running, the first fresh key press of any kind stops the clock.
       if (this._state === TimerState.RUNNING) {
-        this._finishRun();
+        this.handleStop();
         return;
       }
 
       // Outside a run only Space matters, and only from the idle phase.
-      if (this._state !== TimerState.IDLE || !isSpacebarEvent(event)) {
+      if (!isSpacebarEvent(event)) {
         return;
       }
 
-      this._enterReady();
+      this.handleHoldStart();
     }
 
     /**
-     * Handles one keyup event. Only releasing Space has an effect:
-     *   - ready: cancel the attempt and return to idle
-     *   - armed: start the stopwatch
+     * Handles one keyup event. Only releasing Space has an effect.
      *
      * @param {KeyboardEvent} event
      */
@@ -144,6 +142,27 @@
         return;
       }
 
+      this.handleHoldEnd();
+    }
+
+    /**
+     * Starts a hold from idle (Space down or two fingers on screen). Ignored
+     * in every other state so overlapping inputs cannot restart a countdown.
+     */
+    handleHoldStart() {
+      if (this._state !== TimerState.IDLE) {
+        return;
+      }
+
+      this._enterReady();
+    }
+
+    /**
+     * Ends a hold (Space up or the touch gesture dropping below two fingers):
+     *   - ready: cancel the attempt and return to idle
+     *   - armed: start the stopwatch
+     */
+    handleHoldEnd() {
       if (this._state === TimerState.READY) {
         // Releasing before green cancels; _enterReady already reset the display.
         this._clearHoldTimer();
@@ -157,6 +176,15 @@
         this._startedAtMs = this._now();
         this._setState(TimerState.RUNNING);
       }
+    }
+
+    /** Stops a running attempt; has no effect in any other state. */
+    handleStop() {
+      if (this._state !== TimerState.RUNNING) {
+        return;
+      }
+
+      this._finishRun();
     }
 
     /**

@@ -83,13 +83,13 @@
     </section>
 
     <footer class="timer__footer" aria-label="Timer controls">
-      <span class="timer__step">Hold <kbd>Space</kbd></span>
+      <span class="timer__step">Hold <kbd id="timer-step-key">Space</kbd></span>
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step">Wait for green</span>
       <span class="timer__step-rule" aria-hidden="true"></span>
-      <span class="timer__step">Release to start</span>
+      <span class="timer__step" id="timer-step-release">Release to start</span>
       <span class="timer__step-rule" aria-hidden="true"></span>
-      <span class="timer__step">Any key stops</span>
+      <span class="timer__step" id="timer-step-stop">Any key stops</span>
     </footer>
 
     <dialog class="about" id="about-dialog" aria-labelledby="about-title">

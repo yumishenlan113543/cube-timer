@@ -227,7 +227,7 @@ body::before {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
   font-weight: 650;
-  letter-spacing: -0.05em;
+  letter-spacing: 0em;
   line-height: 0.92;
   white-space: nowrap;
 }
@@ -695,13 +695,13 @@ body::before {
     </section>
 
     <footer class="timer__footer" aria-label="Timer controls">
-      <span class="timer__step">Hold <kbd>Space</kbd></span>
+      <span class="timer__step">Hold <kbd id="timer-step-key">Space</kbd></span>
       <span class="timer__step-rule" aria-hidden="true"></span>
       <span class="timer__step">Wait for green</span>
       <span class="timer__step-rule" aria-hidden="true"></span>
-      <span class="timer__step">Release to start</span>
+      <span class="timer__step" id="timer-step-release">Release to start</span>
       <span class="timer__step-rule" aria-hidden="true"></span>
-      <span class="timer__step">Any key stops</span>
+      <span class="timer__step" id="timer-step-stop">Any key stops</span>
     </footer>
 
     <dialog class="about" id="about-dialog" aria-labelledby="about-title">
@@ -724,13 +724,17 @@ body::before {
 <h2>Controls</h2>
 <table><thead><tr><th>State</th><th>Display</th><th>What happens</th></tr></thead><tbody><tr><td>Normal (<code>idle</code>)</td><td>Black</td><td>Shows <code>0.000</code>, a stopped result, or the running time.</td></tr><tr><td>Ready (<code>ready</code>)</td><td>Red</td><td>Press and hold <strong>Space</strong> to prepare a fresh attempt.</td></tr><tr><td>Armed (<code>armed</code>)</td><td>Green</td><td>After holding for 1 second the readout turns green.</td></tr><tr><td>Running (<code>running</code>)</td><td>Black</td><td>Release <strong>Space</strong> while green to start timing.</td></tr></tbody></table>
 <ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li></ul>
+<h3>On a phone</h3>
+<p>If running on a phone, use two fingers to long-press the screen instead of long-pressing the spacebar:</p>
+<ul><li>Place two fingers on the screen and hold until the readout turns green, then lift them to start the timer.</li><li>Lifting a finger while the readout is red cancels the attempt.</li><li>While running, touch the screen to stop the clock.</li></ul>
+<p>The on-screen hints switch to these touch instructions automatically on touch-first devices, and Space key events are ignored there so only the two-finger gesture controls the timer.</p>
 <h2>Project structure</h2>
 <pre><code>index.html              Generated, self-contained entry point (open this)
 src/index.html          Editable HTML shell with injection markers
 src/styles.css          Design tokens, layout, and state colors
 src/js/time-format.js   Millisecond truncation and &quot;seconds.mmm&quot; formatting
 src/js/timer-engine.js  DOM-free state machine and stopwatch (injectable clock)
-src/js/app.js           DOM binding, rAF readout loop, keyboard/focus listeners
+src/js/app.js           DOM binding, rAF readout loop, keyboard/touch/focus listeners
 scripts/build.mjs       Inlines src/styles.css, the three scripts, and README.md into index.html
 tests/                  Node test suites for formatting, engine, and build output</code></pre>
 <p>All CSS and JavaScript are inlined into <code>index.html</code> by <code>scripts/build.mjs</code>. The classic scripts share a small <code>CubeTimer</code> namespace and run in order, so no bundler or module loader is required. Keeping logic in <code>src/js/</code> preserves clear module boundaries and lets the engine be tested without a DOM.</p>
@@ -818,15 +822,15 @@ npm test        # or: node --test</code></pre>
  * timing rules, and reports state changes to the application layer. Clocks and
  * timers are injectable so the exact same logic can be tested with fake time.
  *
- * State flow (Space = spacebar):
+ * State flow (a hold is Space down, or two fingers on a touchscreen):
  *
- *   idle --Space down--> ready --hold 1 s--> armed
- *    ^                    |                   |
- *    |                    | Space up          | Space up
- *    |                    v                   v
- *    +---(cancelled)------+                running
+ *   idle --hold down--> ready --hold 1 s--> armed
+ *    ^                   |                   |
+ *    |                   | hold up           | hold up
+ *    |                   v                   v
+ *    +---(cancelled)-----+                running
  *    ^                                        |
- *    +---------------any key down-------------+
+ *    +---------------fresh input down---------+
  *
  * Colors and labels are presentation concerns handled by app.js.
  */
@@ -933,22 +937,20 @@ npm test        # or: node --test</code></pre>
 
       // While running, the first fresh key press of any kind stops the clock.
       if (this._state === TimerState.RUNNING) {
-        this._finishRun();
+        this.handleStop();
         return;
       }
 
       // Outside a run only Space matters, and only from the idle phase.
-      if (this._state !== TimerState.IDLE || !isSpacebarEvent(event)) {
+      if (!isSpacebarEvent(event)) {
         return;
       }
 
-      this._enterReady();
+      this.handleHoldStart();
     }
 
     /**
-     * Handles one keyup event. Only releasing Space has an effect:
-     *   - ready: cancel the attempt and return to idle
-     *   - armed: start the stopwatch
+     * Handles one keyup event. Only releasing Space has an effect.
      *
      * @param {KeyboardEvent} event
      */
@@ -957,6 +959,27 @@ npm test        # or: node --test</code></pre>
         return;
       }
 
+      this.handleHoldEnd();
+    }
+
+    /**
+     * Starts a hold from idle (Space down or two fingers on screen). Ignored
+     * in every other state so overlapping inputs cannot restart a countdown.
+     */
+    handleHoldStart() {
+      if (this._state !== TimerState.IDLE) {
+        return;
+      }
+
+      this._enterReady();
+    }
+
+    /**
+     * Ends a hold (Space up or the touch gesture dropping below two fingers):
+     *   - ready: cancel the attempt and return to idle
+     *   - armed: start the stopwatch
+     */
+    handleHoldEnd() {
       if (this._state === TimerState.READY) {
         // Releasing before green cancels; _enterReady already reset the display.
         this._clearHoldTimer();
@@ -970,6 +993,15 @@ npm test        # or: node --test</code></pre>
         this._startedAtMs = this._now();
         this._setState(TimerState.RUNNING);
       }
+    }
+
+    /** Stops a running attempt; has no effect in any other state. */
+    handleStop() {
+      if (this._state !== TimerState.RUNNING) {
+        return;
+      }
+
+      this._finishRun();
     }
 
     /**
@@ -1053,15 +1085,15 @@ npm test        # or: node --test</code></pre>
  * Responsibilities kept here (and nowhere else):
  *   - translate engine state changes into colors, labels, and rendered time
  *   - drive the readout with requestAnimationFrame while the timer runs
- *   - forward keyboard and focus events to the TimerEngine
+ *   - forward keyboard, touch, and focus events to the TimerEngine
  */
 (function () {
   'use strict';
 
   const { TimerEngine, TimerState, isSpacebarEvent } = window.CubeTimer;
 
-  /** Copy shown next to the keycap for each phase. */
-  const INSTRUCTIONS = Object.freeze({
+  /** Copy shown next to the keycap for each phase on keyboard devices. */
+  const KEYBOARD_INSTRUCTIONS = Object.freeze({
     [TimerState.IDLE]: {
       key: 'Space',
       text: 'Hold until green, then release to start.',
@@ -1080,10 +1112,33 @@ npm test        # or: node --test</code></pre>
     },
   });
 
+  /** Two-finger touch equivalent for phones and other touch-first devices. */
+  const TOUCH_INSTRUCTIONS = Object.freeze({
+    [TimerState.IDLE]: {
+      key: '2 fingers',
+      text: 'Long-press the screen with two fingers until green, then lift to start.',
+    },
+    [TimerState.READY]: {
+      key: '2 fingers',
+      text: 'Keep holding — lift now to cancel.',
+    },
+    [TimerState.ARMED]: {
+      key: '2 fingers',
+      text: 'Lift to start the timer.',
+    },
+    [TimerState.RUNNING]: {
+      key: 'Touch',
+      text: 'Touch the screen to stop the timer.',
+    },
+  });
+
   const root = document.getElementById('timer');
   const display = document.getElementById('timer-display');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
+  const stepKey = document.getElementById('timer-step-key');
+  const stepRelease = document.getElementById('timer-step-release');
+  const stepStop = document.getElementById('timer-step-stop');
   const aboutButton = document.getElementById('about-button');
   const aboutDialog = document.getElementById('about-dialog');
   const aboutClose = document.getElementById('about-close');
@@ -1091,6 +1146,20 @@ npm test        # or: node --test</code></pre>
   let frameRequestId = null;
   let displayCharCount = 0;
   let aboutCloseTimerId = null;
+
+  const activeTouchPointers = new Set();
+  let holdBlockedUntilTouchesEnd = false;
+
+  function detectTouchFirstDevice() {
+    if (typeof window.matchMedia !== 'function') {
+      return 'ontouchstart' in window;
+    }
+
+    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
+
+  const touchFirstDevice = detectTouchFirstDevice();
+  let touchHints = touchFirstDevice;
 
   const engine = new TimerEngine({
     onStateChange: handleStateChange,
@@ -1116,9 +1185,14 @@ npm test        # or: node --test</code></pre>
   function renderState(state) {
     root.dataset.state = state;
 
-    const copy = INSTRUCTIONS[state];
+    const instructions = touchHints ? TOUCH_INSTRUCTIONS : KEYBOARD_INSTRUCTIONS;
+    const copy = instructions[state];
     keycap.textContent = copy.key;
     instruction.textContent = copy.text;
+
+    stepKey.textContent = touchHints ? '2 fingers' : 'Space';
+    stepRelease.textContent = touchHints ? 'Lift to start' : 'Release to start';
+    stepStop.textContent = touchHints ? 'Touch stops' : 'Any key stops';
   }
 
   /** Reacts to every engine transition (idle -> ready -> armed -> running ...). */
@@ -1164,6 +1238,11 @@ npm test        # or: node --test</code></pre>
       return;
     }
 
+    // Phones use the two-finger gesture; ignore Space key events there.
+    if (touchFirstDevice && isSpacebarEvent(event)) {
+      return;
+    }
+
     // Stop Space from scrolling the page or activating a focused element.
     // The engine itself decides whether the key changes the timer state.
     if (isSpacebarEvent(event)) {
@@ -1178,6 +1257,10 @@ npm test        # or: node --test</code></pre>
       return;
     }
 
+    if (touchFirstDevice && isSpacebarEvent(event)) {
+      return;
+    }
+
     // Space's keyup can also activate buttons in some browsers; suppress it.
     if (isSpacebarEvent(event)) {
       event.preventDefault();
@@ -1186,8 +1269,104 @@ npm test        # or: node --test</code></pre>
     engine.handleKeyUp(event);
   }
 
+  function isInteractiveTouchTarget(target) {
+    return Boolean(
+      target &&
+        typeof target.closest === 'function' &&
+        target.closest('button, a, input, select, textarea, dialog')
+    );
+  }
+
+  function resetTouchTracking() {
+    activeTouchPointers.clear();
+    holdBlockedUntilTouchesEnd = false;
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType !== 'touch' || aboutDialog.open) {
+      return;
+    }
+
+    if (isInteractiveTouchTarget(event.target)) {
+      return;
+    }
+
+    if (!touchHints) {
+      touchHints = true;
+      renderState(engine.getState());
+    }
+
+    // Suppress scrolling, zooming, and synthetic clicks while timing by touch.
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+
+    activeTouchPointers.add(event.pointerId);
+
+    if (engine.getState() === TimerState.RUNNING) {
+      holdBlockedUntilTouchesEnd = true;
+      engine.handleStop();
+      return;
+    }
+
+    if (holdBlockedUntilTouchesEnd) {
+      return;
+    }
+
+    if (activeTouchPointers.size >= 2) {
+      engine.handleHoldStart();
+    }
+  }
+
+  function handlePointerUp(event) {
+    if (event.pointerType !== 'touch' || !activeTouchPointers.delete(event.pointerId)) {
+      return;
+    }
+
+    if (activeTouchPointers.size === 0) {
+      holdBlockedUntilTouchesEnd = false;
+      return;
+    }
+
+    if (holdBlockedUntilTouchesEnd) {
+      return;
+    }
+
+    const state = engine.getState();
+    if ((state === TimerState.READY || state === TimerState.ARMED) && activeTouchPointers.size < 2) {
+      // Require all fingers to lift before another hold can begin.
+      holdBlockedUntilTouchesEnd = true;
+      engine.handleHoldEnd();
+    }
+  }
+
+  function handlePointerCancel(event) {
+    if (event.pointerType !== 'touch' || !activeTouchPointers.delete(event.pointerId)) {
+      return;
+    }
+
+    const state = engine.getState();
+    if (state === TimerState.READY || state === TimerState.ARMED) {
+      holdBlockedUntilTouchesEnd = activeTouchPointers.size > 0;
+      engine.cancelPending();
+    }
+
+    if (activeTouchPointers.size === 0) {
+      holdBlockedUntilTouchesEnd = false;
+    }
+  }
+
+  function handleContextMenu(event) {
+    if (aboutDialog.open || isInteractiveTouchTarget(event.target)) {
+      return;
+    }
+
+    // Long-pressing the timer on a phone should not open a context menu.
+    event.preventDefault();
+  }
+
   function openAboutDialog() {
-    engine.cancelPending();
+    cancelPendingHold();
 
     if (aboutCloseTimerId !== null) {
       window.clearTimeout(aboutCloseTimerId);
@@ -1195,6 +1374,7 @@ npm test        # or: node --test</code></pre>
     }
 
     if (!aboutDialog.open) {
+      root.classList.add('is-dialog-open');
       aboutDialog.showModal();
       // Force the initial hidden style to apply before transitioning in.
       void aboutDialog.offsetWidth;
@@ -1232,6 +1412,7 @@ npm test        # or: node --test</code></pre>
 
   function handleAboutDialogClose() {
     aboutDialog.classList.remove('is-open');
+    root.classList.remove('is-dialog-open');
     if (aboutCloseTimerId !== null) {
       window.clearTimeout(aboutCloseTimerId);
       aboutCloseTimerId = null;
@@ -1239,9 +1420,10 @@ npm test        # or: node --test</code></pre>
     aboutButton.focus();
   }
 
-  /** A key released outside the window never fires keyup here, so cancel holds. */
+  /** A key or touch released outside the window never fires an end event, so cancel holds. */
   function cancelPendingHold() {
     engine.cancelPending();
+    resetTouchTracking();
   }
 
   function handleVisibilityChange() {
@@ -1256,9 +1438,13 @@ npm test        # or: node --test</code></pre>
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', handlePointerCancel);
   window.addEventListener('blur', cancelPendingHold);
   window.addEventListener('pagehide', () => engine.dispose());
   document.addEventListener('visibilitychange', handleVisibilityChange);
+  root.addEventListener('contextmenu', handleContextMenu);
 
   aboutButton.addEventListener('click', openAboutDialog);
   aboutClose.addEventListener('click', closeAboutDialog);
