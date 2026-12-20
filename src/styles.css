@@ -143,7 +143,10 @@ body::before {
 }
 
 .about-button,
+.repo-button,
 .scores-button {
+  display: inline-flex;
+  align-items: center;
   padding: 0.55rem 0.95rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -154,6 +157,7 @@ body::before {
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -167,12 +171,14 @@ body::before {
 }
 
 .about-button:hover,
+.repo-button:hover,
 .scores-button:hover {
   border-color: rgba(17, 17, 17, 0.35);
   background: rgba(255, 255, 255, 0.9);
 }
 
 .about-button:focus-visible,
+.repo-button:focus-visible,
 .scores-button:focus-visible,
 .about__close:focus-visible,
 .scores-dialog__close:focus-visible {
@@ -920,6 +926,7 @@ body::before {
   }
 
   .about-button,
+  .repo-button,
   .scores-button {
     padding: 0.48rem 0.65rem;
     font-size: 0.62rem;

@@ -163,7 +163,10 @@ body::before {
 }
 
 .about-button,
+.repo-button,
 .scores-button {
+  display: inline-flex;
+  align-items: center;
   padding: 0.55rem 0.95rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -174,6 +177,7 @@ body::before {
   font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
+  text-decoration: none;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -187,12 +191,14 @@ body::before {
 }
 
 .about-button:hover,
+.repo-button:hover,
 .scores-button:hover {
   border-color: rgba(17, 17, 17, 0.35);
   background: rgba(255, 255, 255, 0.9);
 }
 
 .about-button:focus-visible,
+.repo-button:focus-visible,
 .scores-button:focus-visible,
 .about__close:focus-visible,
 .scores-dialog__close:focus-visible {
@@ -940,6 +946,7 @@ body::before {
   }
 
   .about-button,
+  .repo-button,
   .scores-button {
     padding: 0.48rem 0.65rem;
     font-size: 0.62rem;
@@ -1013,6 +1020,15 @@ body::before {
         <span class="brand__name">Cube Timer</span>
       </div>
       <div class="timer__actions">
+        <a
+          class="repo-button"
+          href="https://github.com/yumishenlan113543/cube-timer"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View source repository on GitHub"
+        >
+          GitHub
+        </a>
         <button
           class="scores-button"
           id="scores-button"
@@ -1142,7 +1158,7 @@ body::before {
           <!-- build.mjs replaces this marker with README.md rendered as HTML. -->
           <h1>Cube Timer</h1>
 <p>A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript. The built <code>index.html</code> is fully self-contained: no build step or network is needed to run it, and it works when opened directly, served over HTTP, or loaded in a preview pane that only reads <code>index.html</code>.</p>
-<p>&gt; <strong>Note:</strong> This is just a pure vibe-coding project. But if you're willing to submit a PR, I would really appreciate it.</p>
+<p>&gt; <strong>Note:</strong> This is just a pure vibe-coding project. But if you're willing to submit a PR, I would really appreciate it. If this little tool really helped you, give it a star, please.</p>
 <h2>Run</h2>
 <p>Recommended first, from easiest to most hands-on:</p>
 <ol><li><strong>Use the hosted GitHub Pages site (recommended):</strong> open <a href="https://yumishenlan113543.github.io/cube-timer/" target="_blank" rel="noopener noreferrer">https://yumishenlan113543.github.io/cube-timer/</a> in any modern browser. Nothing to install.</li><li><strong>Open <code>index.html</code> directly (offline):</strong> download or clone the repo and open <code>index.html</code> in a modern browser. The page is fully self-contained.</li><li><strong>Serve locally (for development):</strong> serve the folder over HTTP to preview local changes:
@@ -1150,7 +1166,7 @@ body::before {
 # then visit http://localhost:8000</code></pre></li></ol>
 <h2>Controls</h2>
 <table><thead><tr><th>State</th><th>Display</th><th>What happens</th></tr></thead><tbody><tr><td>Normal (<code>idle</code>)</td><td>Black</td><td>Shows <code>0.000</code>, a stopped result, or the running time.</td></tr><tr><td>Ready (<code>ready</code>)</td><td>Red</td><td>Press and hold <strong>Space</strong> to prepare a fresh attempt.</td></tr><tr><td>Armed (<code>armed</code>)</td><td>Green</td><td>After holding for 1 second the readout turns green.</td></tr><tr><td>Running (<code>running</code>)</td><td>Black</td><td>Release <strong>Space</strong> while green to start timing.</td></tr></tbody></table>
-<ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li></ul>
+<ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li><li>The <strong>GitHub</strong> button in the header opens the source repository in a new tab.</li></ul>
 <h3>Scores and stats</h3>
 <p>The floating panel on the left keeps the latest 12 stopped results and tracks the session's slowest and fastest times, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a <strong>Scores</strong> button in the header opens the same scores and stats in a dialog.</p>
 <h3>On a phone</h3>

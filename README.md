@@ -2,7 +2,7 @@
 
 A keyboard-driven speedcubing timer built with static HTML, CSS, and JavaScript. The built `index.html` is fully self-contained: no build step or network is needed to run it, and it works when opened directly, served over HTTP, or loaded in a preview pane that only reads `index.html`.
 
-> **Note:** This is just a pure vibe-coding project. But if you're willing to submit a PR, I would really appreciate it.
+> **Note:** This is just a pure vibe-coding project. But if you're willing to submit a PR, I would really appreciate it. If this little tool really helped you, give it a star, please.
 
 ## Run
 
@@ -30,6 +30,7 @@ Recommended first, from easiest to most hands-on:
 - The readout always shows total seconds with exactly three decimal places (`0.000`). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
 - Press the **About** button in the header to open this README in a dialog. Close it with the close button, the backdrop, or **Escape**.
+- The **GitHub** button in the header opens the source repository in a new tab.
 
 ### Scores and stats
 
