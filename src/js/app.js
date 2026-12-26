@@ -55,6 +55,7 @@
   const display = document.getElementById('timer-display');
   const fastestBanner = document.getElementById('timer-fastest');
   const resultDelta = document.getElementById('timer-result-delta');
+  const resultDeltaText = document.getElementById('timer-result-delta-text');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
   const stepKey = document.getElementById('timer-step-key');
@@ -142,15 +143,22 @@
     }
   }
 
+  /** Toggles a callout's visibility so CSS can animate it in or out. */
+  function setCalloutVisible(element, visible) {
+    element.classList.toggle('is-visible', visible);
+    element.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  }
+
   /** Paints the "Fastest!" banner above the readout while idle after a new record. */
   function renderFastestRecord() {
-    fastestBanner.hidden = !fastestRecord || engine.getState() !== TimerState.IDLE;
+    const visible = fastestRecord && engine.getState() === TimerState.IDLE;
+    setCalloutVisible(fastestBanner, visible);
   }
 
   /** Paints the latest stopped result's difference from the prior overall average. */
   function renderResultSummary() {
     if (resultSummary === null || engine.getState() !== TimerState.IDLE) {
-      resultDelta.hidden = true;
+      setCalloutVisible(resultDelta, false);
       return;
     }
 
@@ -158,13 +166,14 @@
     const deltaText = deltaMs === null ? '0' : window.CubeTimer.formatDelta(deltaMs);
 
     if (deltaText === '0') {
-      resultDelta.hidden = true;
-      resultDelta.textContent = '';
-      resultDelta.className = 'timer__result';
+      setCalloutVisible(resultDelta, false);
+      resultDeltaText.textContent = '';
+      resultDelta.classList.remove('timer__result--better', 'timer__result--worse');
     } else {
-      resultDelta.hidden = false;
-      resultDelta.textContent = deltaText;
-      resultDelta.className = `timer__result timer__result--${deltaMs < 0 ? 'better' : 'worse'}`;
+      resultDeltaText.textContent = deltaText;
+      resultDelta.classList.toggle('timer__result--better', deltaMs < 0);
+      resultDelta.classList.toggle('timer__result--worse', deltaMs > 0);
+      setCalloutVisible(resultDelta, true);
     }
   }
 

@@ -247,18 +247,48 @@ body::before {
   color: rgba(17, 17, 17, 0.3);
 }
 
-/* Celebratory banner shown above the readout after a new fastest result. */
+/*
+ * Celebratory banner shown above the readout after a new fastest result.
+ * It collapses inside a one-row grid so hiding it animates smoothly instead
+ * of abruptly shifting the readout.
+ */
 .timer__fastest {
-  margin: 0 0 clamp(0.5rem, 1.5vh, 0.9rem);
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0;
   color: var(--color-armed);
   font-size: clamp(2rem, 5vw, 4rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.35rem) scale(0.96);
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    margin-bottom 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 220ms;
 }
 
-.timer__fastest[hidden] {
-  display: none;
+.timer__fastest > span {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.timer__fastest.is-visible {
+  grid-template-rows: 1fr;
+  margin-bottom: clamp(0.5rem, 1.5vh, 0.9rem);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease 40ms,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
 }
 
 .timer__display {
@@ -314,18 +344,44 @@ body::before {
   color: var(--color-armed);
 }
 
-/* Difference between the latest stopped result and the previous attempt. */
+/* Difference between the latest stopped result and the prior overall average. */
 .timer__result {
-  margin: clamp(0.75rem, 2.2vh, 1.35rem) 0 0;
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0;
   font-size: clamp(1.35rem, 2.8vw, 2.25rem);
   font-variant-numeric: tabular-nums lining-nums;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.25rem) scale(0.96);
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    margin-top 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 150ms ease,
+    transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 200ms;
 }
 
-.timer__result[hidden] {
-  display: none;
+.timer__result > span {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.timer__result.is-visible {
+  grid-template-rows: 1fr;
+  margin-top: clamp(0.75rem, 2.2vh, 1.35rem);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease 30ms,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
 }
 
 .timer__result--better {
@@ -1015,7 +1071,11 @@ body::before {
   .scores,
   .timer[data-scores] .scores,
   .timer__stage,
-  .timer[data-scores] .timer__stage {
+  .timer[data-scores] .timer__stage,
+  .timer__fastest,
+  .timer__fastest.is-visible,
+  .timer__result,
+  .timer__result.is-visible {
     transition: none;
   }
 
@@ -1150,11 +1210,14 @@ body::before {
   }
 
   .timer__fastest {
-    margin-bottom: 0.45rem;
     font-size: clamp(1.5rem, 10vh, 2.5rem);
   }
 
-  .timer__result {
+  .timer__fastest.is-visible {
+    margin-bottom: 0.45rem;
+  }
+
+  .timer__result.is-visible {
     margin-top: 0.45rem;
   }
 
@@ -1285,7 +1348,9 @@ body::before {
           Elapsed time <span class="timer__label-separator" aria-hidden="true">/</span> seconds
         </p>
 
-        <p class="timer__fastest" id="timer-fastest" hidden>Fastest!</p>
+        <p class="timer__fastest" id="timer-fastest" aria-hidden="true">
+          <span>Fastest!</span>
+        </p>
 
         <!--
           role="timer" keeps the rapidly changing value from being announced on
@@ -1298,7 +1363,9 @@ body::before {
           aria-label="Elapsed time in seconds"
         >0.000</output>
 
-        <p class="timer__result" id="timer-result-delta" hidden></p>
+        <p class="timer__result" id="timer-result-delta" aria-hidden="true">
+          <span id="timer-result-delta-text"></span>
+        </p>
 
         <p class="timer__hint" aria-live="polite">
           <kbd class="keycap" id="timer-key">Space</kbd>
@@ -1359,7 +1426,7 @@ body::before {
 # then visit http://localhost:8000</code></pre></li></ol>
 <h2>Controls</h2>
 <table><thead><tr><th>State</th><th>Display</th><th>What happens</th></tr></thead><tbody><tr><td>Normal (<code>idle</code>)</td><td>Black</td><td>Shows <code>0.000</code>, a stopped result, or the running time.</td></tr><tr><td>Ready (<code>ready</code>)</td><td>Red</td><td>Press and hold <strong>Space</strong> to prepare a fresh attempt.</td></tr><tr><td>Armed (<code>armed</code>)</td><td>Green</td><td>After holding for 1 second the readout turns green.</td></tr><tr><td>Running (<code>running</code>)</td><td>Black</td><td>Release <strong>Space</strong> while green to start timing.</td></tr></tbody></table>
-<ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black. Below the readout, the signed difference from the session's overall average before that attempt is shown, in green when faster and red when slower. When a result beats the previous fastest time, a large green <strong>Fastest!</strong> banner appears above the readout until the next attempt or score reset.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press <strong>R</strong> on a desktop keyboard while the timer is idle to reset all scores (same as the <strong>Reset</strong> button).</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li><li>The <strong>GitHub</strong> button in the header opens the source repository in a new tab.</li></ul>
+<ul><li>Releasing <strong>Space</strong> while the readout is still red cancels the attempt.</li><li>Pressing any key (including <strong>Space</strong>) while running stops the clock and leaves the final result in black. Below the readout, the signed difference from the session's overall average before that attempt is shown, in green when faster and red when slower. When a result beats the previous fastest time, a large green <strong>Fastest!</strong> banner appears above the readout until the next attempt or score reset. Both callouts animate away when an attempt enters its ready state and return if the attempt is cancelled.</li><li>The readout always shows total seconds with exactly three decimal places (<code>0.000</code>). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.</li><li>Losing window focus during a hold cancels it, since the matching key release may never arrive.</li><li>Press <strong>R</strong> on a desktop keyboard while the timer is idle to reset all scores (same as the <strong>Reset</strong> button).</li><li>Press the <strong>About</strong> button in the header to open this README in a dialog. Close it with the close button, the backdrop, or <strong>Escape</strong>.</li><li>The <strong>GitHub</strong> button in the header opens the source repository in a new tab.</li></ul>
 <h3>Scores and stats</h3>
 <p>The floating panel on the left keeps every stopped result in the session (scrolling when the list grows) and tracks the session's slowest and fastest times, overall average, mo3 (mean of the latest 3), and ao5 / ao12 (trimmed averages of the latest 5 and 12 results). When the latest result changes a stat, the seconds difference is shown next to it (for example <code>35.000 (-5)</code>), in green when the time improves and red when it worsens. The panel fades aside and the timer recenters while an attempt is running, then the panel returns when the timer stops. On phones the inline panel is hidden and a <strong>Scores</strong> button in the header opens the same scores and stats in a dialog.</p>
 <p>Each result has a <strong>DNF</strong> button to mark or unmark it as &quot;Did Not Finish&quot;. A DNF is treated as the worst result in an average: the overall average and mo3 are unavailable (<code>--</code>) if any of their results is a DNF, while ao5 and ao12 drop one DNF as the worst result and become unavailable when a window contains two or more DNFs. DNFs are ignored when computing the slowest and fastest times. The <strong>Reset</strong> button in the Results header clears all recorded results and stats.</p>
@@ -2075,6 +2142,7 @@ npm test        # or: node --test</code></pre>
   const display = document.getElementById('timer-display');
   const fastestBanner = document.getElementById('timer-fastest');
   const resultDelta = document.getElementById('timer-result-delta');
+  const resultDeltaText = document.getElementById('timer-result-delta-text');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
   const stepKey = document.getElementById('timer-step-key');
@@ -2162,15 +2230,22 @@ npm test        # or: node --test</code></pre>
     }
   }
 
+  /** Toggles a callout's visibility so CSS can animate it in or out. */
+  function setCalloutVisible(element, visible) {
+    element.classList.toggle('is-visible', visible);
+    element.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  }
+
   /** Paints the "Fastest!" banner above the readout while idle after a new record. */
   function renderFastestRecord() {
-    fastestBanner.hidden = !fastestRecord || engine.getState() !== TimerState.IDLE;
+    const visible = fastestRecord && engine.getState() === TimerState.IDLE;
+    setCalloutVisible(fastestBanner, visible);
   }
 
   /** Paints the latest stopped result's difference from the prior overall average. */
   function renderResultSummary() {
     if (resultSummary === null || engine.getState() !== TimerState.IDLE) {
-      resultDelta.hidden = true;
+      setCalloutVisible(resultDelta, false);
       return;
     }
 
@@ -2178,13 +2253,14 @@ npm test        # or: node --test</code></pre>
     const deltaText = deltaMs === null ? '0' : window.CubeTimer.formatDelta(deltaMs);
 
     if (deltaText === '0') {
-      resultDelta.hidden = true;
-      resultDelta.textContent = '';
-      resultDelta.className = 'timer__result';
+      setCalloutVisible(resultDelta, false);
+      resultDeltaText.textContent = '';
+      resultDelta.classList.remove('timer__result--better', 'timer__result--worse');
     } else {
-      resultDelta.hidden = false;
-      resultDelta.textContent = deltaText;
-      resultDelta.className = `timer__result timer__result--${deltaMs < 0 ? 'better' : 'worse'}`;
+      resultDeltaText.textContent = deltaText;
+      resultDelta.classList.toggle('timer__result--better', deltaMs < 0);
+      resultDelta.classList.toggle('timer__result--worse', deltaMs > 0);
+      setCalloutVisible(resultDelta, true);
     }
   }
 

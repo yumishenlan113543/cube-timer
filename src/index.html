@@ -136,7 +136,9 @@
           Elapsed time <span class="timer__label-separator" aria-hidden="true">/</span> seconds
         </p>
 
-        <p class="timer__fastest" id="timer-fastest" hidden>Fastest!</p>
+        <p class="timer__fastest" id="timer-fastest" aria-hidden="true">
+          <span>Fastest!</span>
+        </p>
 
         <!--
           role="timer" keeps the rapidly changing value from being announced on
@@ -149,7 +151,9 @@
           aria-label="Elapsed time in seconds"
         >0.000</output>
 
-        <p class="timer__result" id="timer-result-delta" hidden></p>
+        <p class="timer__result" id="timer-result-delta" aria-hidden="true">
+          <span id="timer-result-delta-text"></span>
+        </p>
 
         <p class="timer__hint" aria-live="polite">
           <kbd class="keycap" id="timer-key">Space</kbd>
