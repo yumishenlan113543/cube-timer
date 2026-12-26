@@ -216,6 +216,29 @@
     return changes;
   }
 
+  /**
+   * Computes how a result compares with the previous result, in milliseconds
+   * (current minus previous). DNF results have no comparable time, so the
+   * delta is null when either result is missing or a DNF.
+   *
+   * @param {number|object|null|undefined} previousResult
+   * @param {number|object|null|undefined} currentResult
+   * @returns {number|null}
+   */
+  function computeResultDelta(previousResult, currentResult) {
+    if (previousResult === null || previousResult === undefined) {
+      return null;
+    }
+    if (currentResult === null || currentResult === undefined) {
+      return null;
+    }
+    if (isDnfResult(previousResult) || isDnfResult(currentResult)) {
+      return null;
+    }
+
+    return resultTime(currentResult) - resultTime(previousResult);
+  }
+
   return Object.freeze({
     isDnfResult,
     slowestTime,
@@ -224,5 +247,6 @@
     trimmedAverageOfN,
     computeStats,
     computeStatChanges,
+    computeResultDelta,
   });
 });

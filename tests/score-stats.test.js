@@ -11,6 +11,7 @@ const {
   trimmedAverageOfN,
   computeStats,
   computeStatChanges,
+  computeResultDelta,
 } = require('../src/js/score-stats.js');
 
 test('empty and short result sets leave unavailable stats as null', () => {
@@ -97,6 +98,15 @@ test('computeStatChanges ignores stats that only just became available', () => {
     ao5: null,
     ao12: null,
   });
+});
+
+test('computeResultDelta compares a result with the previous attempt', () => {
+  assert.equal(computeResultDelta(10000, 9500), -500);
+  assert.equal(computeResultDelta({ elapsedMs: 9500, dnf: false }, { elapsedMs: 10250, dnf: false }), 750);
+  assert.equal(computeResultDelta(null, 9500), null);
+  assert.equal(computeResultDelta(10000, null), null);
+  assert.equal(computeResultDelta({ elapsedMs: 10000, dnf: true }, { elapsedMs: 9000, dnf: false }), null);
+  assert.equal(computeResultDelta({ elapsedMs: 10000, dnf: false }, { elapsedMs: 9000, dnf: true }), null);
 });
 
 test('DNF results are ignored by slowest and fastest', () => {

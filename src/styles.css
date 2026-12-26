@@ -280,6 +280,28 @@ body::before {
   color: var(--color-armed);
 }
 
+/* Difference between the latest stopped result and the previous attempt. */
+.timer__result {
+  margin: clamp(0.75rem, 2.2vh, 1.35rem) 0 0;
+  font-size: clamp(1.35rem, 2.8vw, 2.25rem);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.timer__result[hidden] {
+  display: none;
+}
+
+.timer__result--better {
+  color: var(--color-armed);
+}
+
+.timer__result--worse {
+  color: var(--color-ready);
+}
+
 .timer__hint {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1091,6 +1113,10 @@ body::before {
 
   .timer__display {
     font-size: clamp(3rem, 18vh, 7rem);
+  }
+
+  .timer__result {
+    margin-top: 0.45rem;
   }
 
   .timer__hint {

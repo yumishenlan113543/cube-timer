@@ -53,6 +53,7 @@
 
   const root = document.getElementById('timer');
   const display = document.getElementById('timer-display');
+  const resultDelta = document.getElementById('timer-result-delta');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
   const stepKey = document.getElementById('timer-step-key');
@@ -85,6 +86,9 @@
 
   /** Completed attempts oldest first: `{ elapsedMs, dnf }` with whole milliseconds. */
   const results = [];
+
+  /** Signed change of the latest stopped attempt from the previous one, in ms. */
+  let resultSummary = null;
 
   let frameRequestId = null;
   let displayCharCount = 0;
@@ -132,6 +136,27 @@
     if (displayCharCount !== text.length) {
       displayCharCount = text.length;
       display.style.setProperty('--display-chars', String(text.length));
+    }
+  }
+
+  /** Paints the latest stopped result's change from the previous attempt. */
+  function renderResultSummary() {
+    if (resultSummary === null || engine.getState() !== TimerState.IDLE) {
+      resultDelta.hidden = true;
+      return;
+    }
+
+    const deltaMs = resultSummary;
+    const deltaText = deltaMs === null ? '0' : window.CubeTimer.formatDelta(deltaMs);
+
+    if (deltaText === '0') {
+      resultDelta.hidden = true;
+      resultDelta.textContent = '';
+      resultDelta.className = 'timer__result';
+    } else {
+      resultDelta.hidden = false;
+      resultDelta.textContent = deltaText;
+      resultDelta.className = `timer__result timer__result--${deltaMs < 0 ? 'better' : 'worse'}`;
     }
   }
 
@@ -233,10 +258,12 @@
 
   function recordResult(elapsedMs) {
     const previousStats = window.CubeTimer.computeStats(results);
-    results.push({
-      elapsedMs: window.CubeTimer.toWholeMilliseconds(elapsedMs),
-      dnf: false,
-    });
+    const previousResult = results.length ? results[results.length - 1] : null;
+    const elapsed = window.CubeTimer.toWholeMilliseconds(elapsedMs);
+    const result = { elapsedMs: elapsed, dnf: false };
+
+    resultSummary = window.CubeTimer.computeResultDelta(previousResult, result);
+    results.push(result);
     renderScores(previousStats);
   }
 
@@ -259,6 +286,8 @@
     }
 
     results.length = 0;
+    resultSummary = null;
+    renderResultSummary();
     renderScoreSummary();
 
     const items = Array.from(scoreList.querySelectorAll('.score'));
@@ -376,6 +405,8 @@
     stepKey.textContent = touchHints ? '2 fingers' : 'Space';
     stepRelease.textContent = touchHints ? 'Lift to start' : 'Release to start';
     stepStop.textContent = touchHints ? 'Touch stops' : 'Any key stops';
+
+    renderResultSummary();
   }
 
   /** Reacts to every engine transition (idle -> ready -> armed -> running ...). */
