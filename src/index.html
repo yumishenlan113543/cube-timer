@@ -77,7 +77,7 @@
     </header>
 
     <div class="timer__body">
-      <aside class="scores" id="scores-panel" aria-label="Session statistics and recent results">
+      <aside class="scores" id="scores-panel" aria-label="Session statistics and results">
         <div class="scores__panel">
           <section class="scores__section" aria-labelledby="stats-title">
             <h2 class="scores__title" id="stats-title">Stats</h2>
@@ -90,6 +90,10 @@
                 <tr>
                   <th scope="row">Fastest</th>
                   <td id="stat-fastest">&mdash;</td>
+                </tr>
+                <tr>
+                  <th scope="row">Average</th>
+                  <td id="stat-average">&mdash;</td>
                 </tr>
                 <tr>
                   <th scope="row">Mo3</th>
@@ -111,7 +115,7 @@
             <div class="scores__results-header">
               <h2 class="scores__title" id="results-title">Results</h2>
               <div class="scores__results-meta">
-                <span class="scores__count" id="results-count">0 / 12</span>
+                <span class="scores__count" id="results-count">0</span>
                 <button
                   class="scores__reset"
                   id="reset-button"

@@ -7,6 +7,7 @@ const {
   isDnfResult,
   slowestTime,
   fastestTime,
+  overallAverage,
   meanOf3,
   trimmedAverageOfN,
   computeStats,
@@ -18,6 +19,7 @@ test('empty and short result sets leave unavailable stats as null', () => {
   assert.deepEqual(computeStats([]), {
     slowest: null,
     fastest: null,
+    average: null,
     mo3: null,
     ao5: null,
     ao12: null,
@@ -26,10 +28,19 @@ test('empty and short result sets leave unavailable stats as null', () => {
   assert.deepEqual(computeStats([1500, 1200]), {
     slowest: 1500,
     fastest: 1200,
+    average: 1350,
     mo3: null,
     ao5: null,
     ao12: null,
   });
+});
+
+test('overall average covers every recorded result', () => {
+  assert.equal(overallAverage([]), null);
+  assert.equal(overallAverage([1200, 2400]), 1800);
+  assert.equal(overallAverage([9999, 4000, 1200, 3200, 2500, 5000]), (9999 + 4000 + 1200 + 3200 + 2500 + 5000) / 6);
+  assert.equal(overallAverage([1000, Infinity]), null);
+  assert.equal(overallAverage([{ elapsedMs: 1000, dnf: false }, { elapsedMs: 2000, dnf: true }]), null);
 });
 
 test('slowest and fastest cover every recorded result', () => {
@@ -62,6 +73,7 @@ test('ao12 drops the best and worst of the most recent twelve results', () => {
   assert.deepEqual(stats, {
     slowest: 5000,
     fastest: 5000,
+    average: 5000,
     mo3: 5000,
     ao5: 5000,
     ao12: 5000,
@@ -76,6 +88,7 @@ test('computeStatChanges reports signed deltas for changed stats only', () => {
   assert.deepEqual(computeStatChanges(before, after), {
     slowest: null,
     fastest: -5000,
+    average: (40000 + 50000 + 60000 + 35000) / 4 - 50000,
     mo3: (50000 + 60000 + 35000) / 3 - 50000,
     ao5: null,
     ao12: null,
@@ -94,6 +107,7 @@ test('computeStatChanges ignores stats that only just became available', () => {
   assert.deepEqual(computeStatChanges(before, after), {
     slowest: null,
     fastest: null,
+    average: (1500 + 1200 + 1300) / 3 - (1500 + 1200) / 2,
     mo3: null,
     ao5: null,
     ao12: null,
@@ -184,6 +198,7 @@ test('computeStats handles mixed DNF results across every stat', () => {
   assert.deepEqual(computeStats(results), {
     slowest: 4000,
     fastest: 1000,
+    average: null,
     mo3: null,
     ao5: null,
     ao12: null,

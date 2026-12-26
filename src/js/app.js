@@ -75,19 +75,18 @@
   const statElements = Object.freeze({
     slowest: document.getElementById('stat-slowest'),
     fastest: document.getElementById('stat-fastest'),
+    average: document.getElementById('stat-average'),
     mo3: document.getElementById('stat-mo3'),
     ao5: document.getElementById('stat-ao5'),
     ao12: document.getElementById('stat-ao12'),
   });
 
-  /** How many recent results the floating score list displays. */
-  const RECENT_RESULT_LIMIT = 12;
   const EMPTY_STAT = '\u2014';
 
   /** Completed attempts oldest first: `{ elapsedMs, dnf }` with whole milliseconds. */
   const results = [];
 
-  /** Signed change of the latest stopped attempt from the previous one, in ms. */
+  /** Signed difference of the latest stopped attempt from the prior overall average, in ms. */
   let resultSummary = null;
 
   let frameRequestId = null;
@@ -139,7 +138,7 @@
     }
   }
 
-  /** Paints the latest stopped result's change from the previous attempt. */
+  /** Paints the latest stopped result's difference from the prior overall average. */
   function renderResultSummary() {
     if (resultSummary === null || engine.getState() !== TimerState.IDLE) {
       resultDelta.hidden = true;
@@ -181,11 +180,11 @@
     element.replaceChildren(...nodes);
   }
 
-  /** Rebuilds the recent-results list from `results`. */
-  function renderRecentResults() {
-    const recent = results.slice(-RECENT_RESULT_LIMIT).reverse();
+  /** Rebuilds the results list from `results`, newest first. */
+  function renderResults() {
+    const ordered = results.slice().reverse();
 
-    if (recent.length === 0) {
+    if (ordered.length === 0) {
       const empty = document.createElement('li');
       empty.className = 'scores__empty';
       empty.textContent = 'No results yet';
@@ -193,7 +192,7 @@
       return;
     }
 
-    const items = recent.map((result, offset) => {
+    const items = ordered.map((result, offset) => {
       const resultIndex = results.length - 1 - offset;
       const item = document.createElement('li');
       item.className = result.dnf ? 'score score--dnf' : 'score';
@@ -229,7 +228,7 @@
 
   /** Paints the result counter and stats table from `results`. */
   function renderScoreSummary(previousStats = null) {
-    resultsCount.textContent = `${Math.min(results.length, RECENT_RESULT_LIMIT)} / ${RECENT_RESULT_LIMIT}`;
+    resultsCount.textContent = String(results.length);
 
     const stats = window.CubeTimer.computeStats(results);
     const changes = previousStats
@@ -248,21 +247,20 @@
     }
   }
 
-  /** Rebuilds the recent-results list and the stats table from `results`. */
+  /** Rebuilds the results list and the stats table from `results`. */
   function renderScores(previousStats = null) {
     listRenderGeneration += 1;
     cancelListCollapseAnimation();
-    renderRecentResults();
+    renderResults();
     renderScoreSummary(previousStats);
   }
 
   function recordResult(elapsedMs) {
     const previousStats = window.CubeTimer.computeStats(results);
-    const previousResult = results.length ? results[results.length - 1] : null;
     const elapsed = window.CubeTimer.toWholeMilliseconds(elapsedMs);
     const result = { elapsedMs: elapsed, dnf: false };
 
-    resultSummary = window.CubeTimer.computeResultDelta(previousResult, result);
+    resultSummary = window.CubeTimer.computeResultDelta(previousStats.average, result);
     results.push(result);
     renderScores(previousStats);
   }
@@ -279,7 +277,7 @@
     renderScores(previousStats);
   }
 
-  /** Clears all recorded results, stats, and the recent results list. */
+  /** Clears all recorded results, stats, and the results list. */
   function resetScores() {
     if (results.length === 0) {
       return;

@@ -2,7 +2,7 @@
  * Score statistics for the Cube Timer.
  *
  * Pure helpers kept free of DOM code so the browser app and Node tests share
- * the same definitions for single results, mo3, ao5, and ao12.
+ * the same definitions for single results, overall average, mo3, ao5, and ao12.
  *
  * A result can be a number of milliseconds or an object such as
  * `{ elapsedMs: 1234, dnf: true }`. DNF results (and non-finite numbers like
@@ -10,6 +10,8 @@
  *
  * Conventions:
  *   - slowest / fastest consider finite, non-DNF results only
+ *   - average is the plain mean of every result (null if there are none or
+ *     any result is a DNF)
  *   - mo3, ao5, and ao12 use the most recent N results (null when incomplete)
  *   - mo3 is the plain mean of the last 3 results (null if any is a DNF)
  *   - ao5 and ao12 drop the single best and worst result before averaging
@@ -124,6 +126,22 @@
   }
 
   /**
+   * Plain mean of every recorded result. A single DNF makes the average
+   * unavailable because there is no worst-result trim.
+   *
+   * @param {Array<number|object>} results Recorded results, oldest first.
+   * @returns {number|null} Null when there are no results or any is DNF.
+   */
+  function overallAverage(results) {
+    const list = asList(results);
+    if (list.length === 0 || list.some(isDnfResult)) {
+      return null;
+    }
+
+    return mean(list.map(resultTime));
+  }
+
+  /**
    * Mean of the most recent 3 results. A single DNF already makes the mean
    * unavailable because mo3 has no worst-result trim.
    *
@@ -179,7 +197,7 @@
    * Computes every value shown in the stats table in one pass.
    *
    * @param {Array<number|object>} results Recorded results, oldest first.
-   * @returns {{ slowest: number|null, fastest: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
+   * @returns {{ slowest: number|null, fastest: number|null, average: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
    */
   function computeStats(results) {
     const list = asList(results);
@@ -187,6 +205,7 @@
     return {
       slowest: slowestTime(list),
       fastest: fastestTime(list),
+      average: overallAverage(list),
       mo3: meanOf3(list),
       ao5: trimmedAverageOfN(list, 5),
       ao12: trimmedAverageOfN(list, 12),
@@ -200,12 +219,12 @@
    *
    * @param {ReturnType<typeof computeStats>|null} previousStats
    * @param {ReturnType<typeof computeStats>|null} nextStats
-   * @returns {{ slowest: number|null, fastest: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
+   * @returns {{ slowest: number|null, fastest: number|null, average: number|null, mo3: number|null, ao5: number|null, ao12: number|null }}
    */
   function computeStatChanges(previousStats, nextStats) {
     const changes = {};
 
-    for (const key of ['slowest', 'fastest', 'mo3', 'ao5', 'ao12']) {
+    for (const key of ['slowest', 'fastest', 'average', 'mo3', 'ao5', 'ao12']) {
       const previous = previousStats ? previousStats[key] : null;
       const next = nextStats ? nextStats[key] : null;
       const comparable = previous !== null && previous !== undefined && next !== null && next !== undefined;
@@ -243,6 +262,7 @@
     isDnfResult,
     slowestTime,
     fastestTime,
+    overallAverage,
     meanOf3,
     trimmedAverageOfN,
     computeStats,
