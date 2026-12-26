@@ -26,7 +26,7 @@ Recommended first, from easiest to most hands-on:
 | Running (`running`) | Black | Release **Space** while green to start timing. |
 
 - Releasing **Space** while the readout is still red cancels the attempt.
-- Pressing any key (including **Space**) while running stops the clock and leaves the final result in black. Below the readout, the signed difference from the session's overall average before that attempt is shown, in green when faster and red when slower.
+- Pressing any key (including **Space**) while running stops the clock and leaves the final result in black. Below the readout, the signed difference from the session's overall average before that attempt is shown, in green when faster and red when slower. When a result beats the previous fastest time, a large green **Fastest!** banner appears above the readout until the next attempt or score reset.
 - The readout always shows total seconds with exactly three decimal places (`0.000`). Values are truncated to whole milliseconds so the display never shows a time the stopwatch has not reached yet.
 - Losing window focus during a hold cancels it, since the matching key release may never arrive.
 - Press **R** on a desktop keyboard while the timer is idle to reset all scores (same as the **Reset** button).

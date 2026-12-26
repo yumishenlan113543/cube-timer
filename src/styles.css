@@ -227,6 +227,20 @@ body::before {
   color: rgba(17, 17, 17, 0.3);
 }
 
+/* Celebratory banner shown above the readout after a new fastest result. */
+.timer__fastest {
+  margin: 0 0 clamp(0.5rem, 1.5vh, 0.9rem);
+  color: var(--color-armed);
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.timer__fastest[hidden] {
+  display: none;
+}
+
 .timer__display {
   /*
    * app.js sets --display-chars to the number of rendered characters. The
@@ -1113,6 +1127,11 @@ body::before {
 
   .timer__display {
     font-size: clamp(3rem, 18vh, 7rem);
+  }
+
+  .timer__fastest {
+    margin-bottom: 0.45rem;
+    font-size: clamp(1.5rem, 10vh, 2.5rem);
   }
 
   .timer__result {

@@ -53,6 +53,7 @@
 
   const root = document.getElementById('timer');
   const display = document.getElementById('timer-display');
+  const fastestBanner = document.getElementById('timer-fastest');
   const resultDelta = document.getElementById('timer-result-delta');
   const keycap = document.getElementById('timer-key');
   const instruction = document.getElementById('timer-instruction');
@@ -88,6 +89,9 @@
 
   /** Signed difference of the latest stopped attempt from the prior overall average, in ms. */
   let resultSummary = null;
+
+  /** Whether the latest stopped attempt beat the previous fastest record. */
+  let fastestRecord = false;
 
   let frameRequestId = null;
   let displayCharCount = 0;
@@ -136,6 +140,11 @@
       displayCharCount = text.length;
       display.style.setProperty('--display-chars', String(text.length));
     }
+  }
+
+  /** Paints the "Fastest!" banner above the readout while idle after a new record. */
+  function renderFastestRecord() {
+    fastestBanner.hidden = !fastestRecord || engine.getState() !== TimerState.IDLE;
   }
 
   /** Paints the latest stopped result's difference from the prior overall average. */
@@ -261,6 +270,7 @@
     const result = { elapsedMs: elapsed, dnf: false };
 
     resultSummary = window.CubeTimer.computeResultDelta(previousStats.average, result);
+    fastestRecord = previousStats.fastest !== null && elapsed < previousStats.fastest;
     results.push(result);
     renderScores(previousStats);
   }
@@ -285,6 +295,8 @@
 
     results.length = 0;
     resultSummary = null;
+    fastestRecord = false;
+    renderFastestRecord();
     renderResultSummary();
     renderScoreSummary();
 
@@ -404,6 +416,7 @@
     stepRelease.textContent = touchHints ? 'Lift to start' : 'Release to start';
     stepStop.textContent = touchHints ? 'Touch stops' : 'Any key stops';
 
+    renderFastestRecord();
     renderResultSummary();
   }
 
